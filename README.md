@@ -220,8 +220,11 @@ temporary passwords. Neon point-in-time restore remains the primary disaster-rec
 
 1. **Neon**: create the project (region near Egypt, e.g. `eu-central-1`) and database `daftar`; note the **pooled**
    URL (app) and the **direct** URL (migrations), both with `sslmode=require`.
-2. **Schema** (from your machine): `MIGRATION_DATABASE_URL=<direct>` → `python -m alembic upgrade head` →
-   `python -m scripts.bootstrap_admin ...` → `python -m scripts.verify_audit`.
+2. **Schema + first admin** (from your machine, VPN off; the connection string is asked for with hidden input
+   and never saved): `powershell -ExecutionPolicy Bypass -File scripts\setup_production_db.ps1`
+   (runs `alembic upgrade head`, `scripts.bootstrap_admin`, `scripts.verify_audit`).
+   **Workbook data**: `powershell -ExecutionPolicy Bypass -File scripts\import_production_data.ps1`
+   (dry run → review `data\import\*.csv` → type `APPLY` → totals + audit check; safe to re-run).
 3. **GitHub**: push this folder to a **private** repository (the `.gitignore` excludes secrets, logs, backups,
    workbooks, evidence of real data).
 4. **Streamlit Community Cloud**: New app → repo `AhmedRefaat/AlRawaa_Accounting`, branch `deploy_branch` → main file `streamlit_app.py` → Python 3.13 →

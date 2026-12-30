@@ -155,7 +155,7 @@ temporary passwords. Neon point-in-time restore remains the primary disaster-rec
    `python -m scripts.bootstrap_admin ...` → `python -m scripts.verify_audit`.
 3. **GitHub**: push this folder to a **private** repository (the `.gitignore` excludes secrets, logs, backups,
    workbooks, evidence of real data).
-4. **Streamlit Community Cloud**: New app → repo/branch → main file `streamlit_app.py` → Python 3.13 →
+4. **Streamlit Community Cloud**: New app → repo `AhmedRefaat/AlRawaa_Accounting`, branch `deploy_branch` → main file `streamlit_app.py` → Python 3.13 →
    *Settings → Secrets* (placeholders only shown here):
 
    ```toml

@@ -11,7 +11,7 @@ Tick every box; keep a dated copy with the owner's sign-offs.
 
 ## B. Neon
 - [ ] Create project (region close to Egypt users, e.g. `eu-central-1`), database `daftar`.
-- [ ] Branches: `main` (production), optional `staging` branch.
+- [ ] Branches: `main` (development), `deploy_branch` (what Streamlit Cloud deploys - merge `main` into it to release), optional `staging` branch.
 - [ ] Roles: **owner** role (migrations/scripts only) and **app** role for the running app (least privilege, see
       migration grants). Strong generated passwords, stored in the password manager only.
 - [ ] Note both endpoints: **pooled** (`…-pooler…`, for `DATABASE_URL`) and **direct** (for
@@ -26,7 +26,7 @@ Tick every box; keep a dated copy with the owner's sign-offs.
 - [ ] Do **not** run `scripts.seed_demo` on production (it refuses anyway).
 
 ## D. Streamlit Community Cloud
-- [ ] New app from the GitHub repo/branch, main file `streamlit_app.py`.
+- [ ] New app from repo `AhmedRefaat/AlRawaa_Accounting`, branch `deploy_branch`, main file `streamlit_app.py`.
 - [ ] *Settings → Secrets*: paste from `.streamlit/secrets.toml.example` with real values:
       `DATABASE_URL` (**pooled**, app role), `APP_ENV = "production"`, `LOG_LEVEL = "INFO"`, optional knobs.
       Never `MIGRATION_DATABASE_URL`.

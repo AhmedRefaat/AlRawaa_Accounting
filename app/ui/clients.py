@@ -40,6 +40,7 @@ from app.i18n import lang, t
 from app.logging_config import get_logger
 from app.money import AmountError, fmt_rate, parse_amount, parse_int, parse_rate_bp
 from app.ui import common, expenses, receipts
+from app.ui import projects as pj_ui
 from app.ui.common import esc, html_block, money, panel_head, tag
 
 log = get_logger("ui.clients")
@@ -133,7 +134,7 @@ def _new_client_dialog(p) -> None:
 
 
 def _client_card(c: dict) -> None:
-    services = "".join(f"<span>{esc(common.label(s))}</span>" for s in c.get("services", [])
+    services = "".join(f"<span>{esc(common.svc_label(s))}</span>" for s in c.get("services", [])
                        if s.get("status") != "archived") or f"<span>{esc(t('no_services_yet'))}</span>"
     sub = " · ".join(x for x in (c.get("plot_number"), c.get("location")) if x)
     inactive = tag(t("inactive"), "red") if not c.get("is_active", True) else ""
@@ -141,7 +142,7 @@ def _client_card(c: dict) -> None:
         html_block(f'<div class="cc"><div class="client-card-top"><span class="avatar">{esc(_initial(c["name"]))}'
                    f'</span><span class="file-chip">{esc(t("file_n", n=common.num(c["file_number"])))}</span></div>'
                    f'<h3>{esc(c["name"])} {inactive}</h3><p>{esc(sub) or "&nbsp;"}</p>'
-                   f'<div class="tags">{services}</div></div>')
+                   f'<div class="tags">{services}</div>{pj_ui.card_note(c.get("last_comment"))}</div>')
         if st.button(t("open_file"), key=f"open_{c['id']}", use_container_width=True):
             _open_client(c)
 
@@ -241,10 +242,14 @@ def _active_dialog(p, client: dict) -> None:
 
 def _open_service_dialog(p, client: dict) -> None:
     cid = client["id"]
-    taken = {s["service_type_code"] for s in client["services"] if s["status"] != "archived"}
-    codes = [c for c, *_ in SERVICE_TYPES if c != COMPANY and c not in taken]
 
     def body() -> None:
+        # Outside the form so changing the project reruns the dialog and refreshes the free service types:
+        # a type may be open once per project (and once outside any project).
+        project_id = pj_ui.project_picker(client, "cl_svc_project")
+        taken = {s["service_type_code"] for s in client["services"]
+                 if s["status"] != "archived" and s.get("project_id") == project_id}
+        codes = [c for c, *_ in SERVICE_TYPES if c != COMPANY and c not in taken]
         if not codes:
             st.info(t("ul_all_services_open"))
             return
@@ -256,7 +261,7 @@ def _open_service_dialog(p, client: dict) -> None:
             submit = st.form_submit_button(t("save"), type="primary")
         if submit:
             ok, res = common.run_action(
-                lambda: ledger.open_service(p, cid, code, opened, notes=notes,
+                lambda: ledger.open_service(p, cid, code, opened, notes=notes, project_id=project_id,
                                             idempotency_key=common.form_token(f"svc_{cid}")),
                 t("ul_service_opened"), token_name=f"svc_{cid}")
             if ok:
@@ -375,7 +380,7 @@ def _account_panel(s: dict) -> None:
     notes = [f"<b>{esc(t(labels.get(f, '')))}</b>: {esc(t(s['formulas'][f]))}"
              for f in FORMULA_FIELDS if f in s.get("formulas", {}) and f in s]
     foot = f'<p class="footnote">{"<br>".join(notes)}</p>' if notes else ""
-    head = panel_head(t("account_of", type=common.label(s, "type_name")),
+    head = panel_head(t("account_of", type=common.svc_label(s, "type_name")),
                       sub=t("rp_as_of", date=common.date_(st.session_state.get("_ul_as_of"))))
     banner = (f'<div class="warn-banner">{esc(t("rp_agreement_pending"))}</div>'
               if s.get("agreement_pending") else "")
@@ -594,13 +599,17 @@ def render_profile() -> None:
             actions[4].button(t("ul_activate") if not client["is_active"] else t("ul_deactivate"), key="cl_active"):
         _active_dialog(p, client)
 
+    pj_ui.render_last_note(p, client)
+    pj_ui.render_projects(p, client)
+
     services = client["services"]
     if not services:
         desc = t("client_no_services_admin") if p.allows("agreements", "create", cid) else t("client_no_services_emp")
         html_block(common.empty(t("client_no_services"), desc))
-        return
-    tabs = st.tabs([f"{common.label(s, 'type_name')}" + (f" · {t('ul_svc_archived')}" if s["status"] == "archived"
-                                                         else "") for s in services])
-    for tab, s in zip(tabs, services):
-        with tab:
-            _service_tab(p, client, s)
+    else:
+        tabs = st.tabs([common.svc_label(s, "type_name") + (f" · {t('ul_svc_archived')}"
+                                                            if s["status"] == "archived" else "") for s in services])
+        for tab, s in zip(tabs, services):
+            with tab:
+                _service_tab(p, client, s)
+    pj_ui.render_comments(p, client)

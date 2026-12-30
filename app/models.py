@@ -47,6 +47,8 @@ FEE_KINDS = ("fixed", "supervision")
 SUPERVISION_BASES = ("paid", "approved")
 ESTIMATE_STATUSES = ("draft", "accepted", "superseded", "discarded")
 SUPPLIER_KINDS = ("supplier", "contractor")
+PROJECT_KINDS = ("single", "full")
+PROJECT_STATUSES = ("planned", "started", "on_hold", "waiting_client", "waiting_authority", "done", "cancelled")
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -226,6 +228,48 @@ login_limits = Table(
     Column("locked_until", TSZ, nullable=True),
 )
 
+# =====================================================================================  projects
+# A project groups some of a client's service accounts (e.g. one plot). ``kind='single'`` holds at most one
+# non-archived service, ``kind='full'`` any subset of the service types. Balances stay per service: a project
+# is presentation/progress only and never changes a figure. Its ``status`` is published to the client portal
+# together with the service status.
+projects = Table(
+    "projects", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("client_id", Integer, ForeignKey("clients.id"), nullable=False),
+    Column("name", String(160), nullable=False),
+    Column("kind", String(10), nullable=False, server_default="full"),
+    Column("status", String(20), nullable=False, server_default="planned"),
+    Column("status_updated_at", TSZ, nullable=True),
+    Column("updated_at", TSZ, nullable=True),
+    *_created(),
+    CheckConstraint(_in("kind", PROJECT_KINDS), name="kind"),
+    CheckConstraint(_in("status", PROJECT_STATUSES), name="status"),
+    CheckConstraint("length(btrim(name)) > 0", name="name_not_blank"),
+    UniqueConstraint("id", "client_id"),
+)
+Index("ix_projects_client", projects.c.client_id)
+
+# Staff comments / reminders on a client, optionally about one project. Never published to the client portal.
+# Editable by the author (hidden instead of deleted); every version is kept in ``audit_events`` (before/after).
+client_comments = Table(
+    "client_comments", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("client_id", Integer, ForeignKey("clients.id"), nullable=False),
+    Column("project_id", Integer, nullable=True),
+    Column("body", Text, nullable=False),
+    Column("author_id", Integer, ForeignKey("users.id"), nullable=False),
+    Column("created_at", TSZ, nullable=False, server_default=NOW),
+    Column("edited_at", TSZ, nullable=True),
+    Column("is_hidden", Boolean, nullable=False, server_default="false"),
+    Column("hidden_by", Integer, ForeignKey("users.id"), nullable=True),
+    Column("hidden_at", TSZ, nullable=True),
+    CheckConstraint("length(btrim(body)) > 0", name="body_not_blank"),
+    ForeignKeyConstraint(["project_id", "client_id"], ["projects.id", "projects.client_id"],
+                         name="fk_client_comments_project_client"),
+)
+Index("ix_client_comments_client", client_comments.c.client_id, client_comments.c.created_at)
+
 # =====================================================================================  services
 services = Table(
     "services", metadata,
@@ -238,14 +282,21 @@ services = Table(
     Column("public_note", String(300), nullable=False, server_default=""),     # client-visible
     Column("public_updated_at", TSZ, nullable=True),
     Column("notes", Text, nullable=False, server_default=""),                   # staff-only
+    Column("project_id", Integer, nullable=True),                               # NULL = not in a project
     *_created(),
     CheckConstraint(_in("status", SERVICE_STATUSES), name="status"),
     CheckConstraint(_in("public_status", PUBLIC_STATUSES), name="public_status"),
     UniqueConstraint("id", "client_id"),
     UniqueConstraint("id", "client_id", "service_type_code"),
+    # The project must belong to the same client (composite FK; NULL project skips the check).
+    ForeignKeyConstraint(["project_id", "client_id"], ["projects.id", "projects.client_id"],
+                         name="fk_services_project_client"),
 )
-Index("uq_services_one_open_per_type", services.c.client_id, services.c.service_type_code, unique=True,
-      postgresql_where=text("status <> 'archived'"))
+# One open service per type per client AND project (services outside a project count as project 0), so a
+# client with two projects (e.g. two plots) may have a design account in each.
+Index("uq_services_one_open_per_type", services.c.client_id, text("COALESCE(project_id, 0)"),
+      services.c.service_type_code, unique=True, postgresql_where=text("status <> 'archived'"))
+Index("ix_services_project", services.c.project_id)
 
 agreement_versions = Table(
     "agreement_versions", metadata,

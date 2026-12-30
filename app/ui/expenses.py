@@ -90,7 +90,7 @@ def expense_dialog(p, client_id: int | None = None, service_id: int | None = Non
         by_id = {s["id"]: s for s in services}
         ids = list(by_id)
         sid = st.selectbox(t("service"), ids, index=ids.index(service_id) if service_id in by_id else 0,
-                           format_func=lambda i: common.label(by_id[i]), key="ed_service")
+                           format_func=lambda i: common.svc_label(by_id[i]), key="ed_service")
         svc = by_id[sid]
         try:
             cats = common.cached("ul_cats", lambda code: ledger.categories_for(p, code), svc["service_type_code"])
@@ -117,7 +117,7 @@ def expense_dialog(p, client_id: int | None = None, service_id: int | None = Non
                 eligible = st.checkbox(t("eligible"), key="ed_eligible", help=t("ul_eligible_help"))
             payee = st.text_input(t("payee"), max_chars=160, key="ed_payee")
             notes = st.text_area(t("notes"), max_chars=4000, placeholder=t("notes_ph"), key="ed_notes")
-            st.caption(t("svc_hint_ok", type=common.label(svc), name=p.full_name))
+            st.caption(t("svc_hint_ok", type=common.svc_label(svc), name=p.full_name))
             submit = st.form_submit_button(t("save_expense"), type="primary")
         if not submit:
             return

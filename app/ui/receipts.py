@@ -134,7 +134,7 @@ def receipt_dialog(p, client_id: int | None = None, service_id: int | None = Non
         if not combos:
             st.info(t("ul_no_receipt_services"))
             return
-        names = {s["id"]: common.label(s) for s in services}
+        names = {s["id"]: common.svc_label(s) for s in services}
         default = next((i for i, c in enumerate(combos) if c[0] == service_id), 0)
         n = int(st.number_input(t("ul_lines"), min_value=1, max_value=MAX_LINES, value=1, step=1, key="rd_lines",
                                 help=t("ul_lines_help")))

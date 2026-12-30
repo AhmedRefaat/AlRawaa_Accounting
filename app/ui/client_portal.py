@@ -16,7 +16,7 @@ from app.i18n import lang, t
 from app.logging_config import get_logger
 from app.money import fmt_rate
 from app.ui.common import (cached, date_, datetime_, empty, esc, html_block, label, money, num, page_heading,
-                           panel_head, principal, stat, stats, table, tag)
+                           panel_head, principal, project_tag, stat, stats, table, tag)
 
 log = get_logger("ui.portal")
 
@@ -100,9 +100,26 @@ def render() -> None:
              stat(t("rp_portal_balance_due"), _sum(services, "balance_due_pt"), t("rp_client_position"))]
     stats(cards)
 
-    rows = "".join(_service_card(s) for s in services) or empty(t("no_services_yet"))
-    html_block(f'<section class="panel">{panel_head(t("portal_services"), count=len(services), sub=t("rp_as_of", date=date_(data["as_of"])))}'
-               f'{rows}</section>')
+    head = panel_head(t("portal_services"), count=len(services), sub=t("rp_as_of", date=date_(data["as_of"])))
+    project_list = data.get("projects") or []
+    if not project_list:
+        rows = "".join(_service_card(s) for s in services) or empty(t("no_services_yet"))
+        html_block(f'<section class="panel">{head}{rows}</section>')
+    else:
+        # Published projects: each with its progress status and the service accounts that belong to it.
+        blocks = []
+        for pr in project_list:
+            members = [s for s in services if s.get("project_id") == pr["id"]]
+            when = (f"<small>{esc(t('ua_portal_updated', when=datetime_(pr['status_updated_at'])))}</small>"
+                    if pr.get("status_updated_at") else "")
+            cards = "".join(_service_card(s) for s in members) or f'<p class="muted">{esc(t("pj_no_services"))}</p>'
+            blocks.append(f'<div class="portal-project"><div class="quick-row"><h3>{esc(pr["name"])}</h3>'
+                          f'{project_tag(pr["status"])}</div>{when}{cards}</div>')
+        loose = [s for s in services if not s.get("project_id")]
+        if loose:
+            blocks.append(f'<div class="portal-project"><h3>{esc(t("pj_other_services"))}</h3>'
+                          f'{"".join(_service_card(s) for s in loose)}</div>')
+        html_block(f'<section class="panel">{head}{"".join(blocks)}</section>')
 
     if "receipts" in data:
         html_block(f'<section class="panel">{panel_head(t("portal_your_payments"), count=len(data["receipts"]))}'

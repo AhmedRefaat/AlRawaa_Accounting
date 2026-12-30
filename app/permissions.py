@@ -38,6 +38,7 @@ MODULES: dict[str, tuple[str, ...]] = {
     "fee_margin": ("read", "export"),                        # entitlement, outstanding fees, margin
     "estimates": ("read", "create", "edit", "correct", "export"),  # correct = accept a revision
     "settlement": ("read", "create", "correct", "export"),   # suppliers, obligations, payment links
+    "comments": ("read", "create"),                         # staff comments/reminders (own ones editable)
     "overhead": ("read", "create", "correct", "export"),     # company account (separate scope)
 }
 RECORD_SCOPED = ("expenses", "overhead")
@@ -75,13 +76,14 @@ FULL_GRANT = Grant(True, True, True, True, True, "all")
 PRESETS: dict[str, dict[str, Grant]] = {
     "viewer": {mod: Grant.of(["read"]) for mod in
                ("clients", "contact", "status", "agreements", "fees_received", "pass_through", "expenses", "cash",
-                "estimates", "settlement")},
+                "estimates", "settlement", "comments")},
     "editor": {
         "clients": Grant.of(["read", "edit"]), "contact": Grant.of(["read", "edit"]),
         "status": Grant.of(["read", "edit"]), "agreements": Grant.of(["read", "create", "edit"]),
         "fees_received": Grant.of(["read", "create"]), "pass_through": Grant.of(["read", "create"]),
         "expenses": Grant.of(["read", "create"]), "cash": Grant.of(["read"]),
         "estimates": Grant.of(["read", "create", "edit"]), "settlement": Grant.of(["read", "create"]),
+        "comments": Grant.of(["read", "create"]),
     },
     # RA-system example "Khalid": sees minimum identifiers and records/sees his own expenses only.
     "expense_recorder": {

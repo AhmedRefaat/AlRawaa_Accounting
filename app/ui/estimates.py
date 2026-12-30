@@ -57,7 +57,7 @@ def _execution_services(p) -> list[dict]:
                 if s.get("service_type_code") == settlement.EXECUTION:
                     out.append({"service_id": s["id"], "client_id": c["id"], "file_number": c["file_number"],
                                 "client_name": c["name"], "plot_number": c.get("plot_number") or "",
-                                "status": s.get("status")})
+                                "status": s.get("status"), "project_name": s.get("project_name")})
         return out
 
     return common.cached(("exec_services", p.id), load)
@@ -96,6 +96,8 @@ def pick_execution_service(p, module: str) -> dict | None:
         text = f"{t('file_n', n=common.num(s['file_number']))} · {s['client_name']}"
         if s["plot_number"]:
             text += f" · {s['plot_number']}"
+        if s.get("project_name"):
+            text += f" · {s['project_name']}"
         if s["status"] == "archived":
             text += f" · {t('us_archived')}"
         return text

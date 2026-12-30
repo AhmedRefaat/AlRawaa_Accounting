@@ -283,16 +283,21 @@ def set_client_active(p: Principal, client_id: int, active: bool, reason: str = 
 
 # =====================================================================================  services
 def open_service(p: Principal, client_id: int, service_type_code: str, opened_on: date | None = None, *,
-                 notes: str = "", agreement: dict | None = None, idempotency_key: str | None = None) -> dict:
+                 notes: str = "", agreement: dict | None = None, project_id: int | None = None,
+                 idempotency_key: str | None = None) -> dict:
     """Add an agreed service to a client file (``agreements.create``), optionally with a draft agreement.
 
-    One non-archived service per client and type (archived history is kept). ``agreement`` = keyword fields of
-    :func:`create_agreement_draft` (without ``service_id``) and creates draft version 1 in the same transaction.
-    Returns ``{"service_id", "agreement_id"}`` (``agreement_id`` is ``None`` without an agreement).
+    One non-archived service per client, project and type (archived history is kept). ``project_id`` places
+    the service in one of the client's projects (a ``single`` project takes one service only). ``agreement`` =
+    keyword fields of :func:`create_agreement_draft` (without ``service_id``) and creates draft version 1 in the
+    same transaction. Returns ``{"service_id", "agreement_id"}`` (``agreement_id`` is ``None`` without one).
     """
+    from app.projects import check_capacity  # local import: app.projects is a sibling domain module
+
     opened = _business_date(opened_on or cairo_today())
     note = _text(notes, 4000, "err_notes")
     require(isinstance(service_type_code, str) and service_type_code != COMPANY, "err_service_type")
+    target = None if project_id is None else _id(project_id)
     _gate(p, "agreements", "create")
 
     def work(tx: Tx) -> dict:
@@ -304,13 +309,20 @@ def open_service(p: Principal, client_id: int, service_type_code: str, opened_on
         st = c.execute(select(ST.c.fee_basis).where(ST.c.code == service_type_code, ST.c.is_active,
                                                     ~ST.c.is_company)).first()
         require(st is not None, "err_service_type")
+        if target is not None:
+            project = lock_row(c, m.projects, target)
+            if project is None or project["client_id"] != client["id"]:
+                raise NotFound()
+            check_capacity(c, project, {"id": None, "client_id": client["id"], "status": "active"})
         clash = c.execute(select(S.c.id).where(S.c.client_id == client["id"], S.c.service_type_code == service_type_code,
-                                               S.c.status != "archived")).first()
+                                               S.c.status != "archived",
+                                               func.coalesce(S.c.project_id, 0) == (target or 0))).first()
         require(clash is None, "err_service_exists")
         sid = c.execute(insert(S).values(client_id=client["id"], service_type_code=service_type_code, opened_on=opened,
-                                         notes=note, created_by=p.id).returning(S.c.id)).scalar_one()
+                                         notes=note, project_id=target, created_by=p.id).returning(S.c.id)).scalar_one()
         tx.audit("service.opened", "service", sid, client_id=client["id"],
-                 after={"service_type_code": service_type_code, "opened_on": opened, "notes": note})
+                 after={"service_type_code": service_type_code, "opened_on": opened, "notes": note,
+                        "project_id": target})
         log.info("service.opened", service=sid, client=client["id"], type=service_type_code, actor=actor_ref(p.id))
         aid = None
         if agreement is not None:
@@ -341,8 +353,12 @@ def set_service_status(p: Principal, service_id: int, status: str, reason: str =
         if svc["status"] == "archived" and status != "archived":
             clash = tx.conn.execute(select(S.c.id).where(
                 S.c.client_id == svc["client_id"], S.c.service_type_code == svc["service_type_code"],
-                S.c.status != "archived", S.c.id != svc["id"])).first()
+                S.c.status != "archived", S.c.id != svc["id"],
+                func.coalesce(S.c.project_id, 0) == (svc["project_id"] or 0))).first()
             require(clash is None, "err_service_exists")
+            if svc["project_id"] is not None:          # a 'single' project may already hold another service
+                from app.projects import check_capacity
+                check_capacity(tx.conn, lock_row(tx.conn, m.projects, svc["project_id"]), svc | {"status": status})
         if svc["status"] != status:
             tx.conn.execute(update(S).where(S.c.id == svc["id"]).values(status=status))
         tx.audit("service.status_changed", "service", svc["id"], client_id=svc["client_id"],
@@ -909,7 +925,8 @@ def services_for_entry(p: Principal, client_id: int | None, kind: str = "expense
       (``execution`` only on execution services);
     * ``kind="overhead"`` — the company service (``client_id`` ignored) if ``overhead.create`` holds.
 
-    Each item: ``{"id", "client_id", "service_type_code", "name_ar", "name_en", "status", "purposes"}``.
+    Each item: ``{"id", "client_id", "service_type_code", "name_ar", "name_en", "status", "project_id",
+    "project_name", "purposes"}`` (``project_name`` tells two same-type services of different projects apart).
     """
     require(kind in ENTRY_KINDS, "err_service")
     if kind == "overhead":
@@ -920,8 +937,10 @@ def services_for_entry(p: Principal, client_id: int | None, kind: str = "expense
         allow(p.is_staff and (p.allows("fees_received", "create") or p.allows("pass_through", "create")))
 
     def work(conn: Connection) -> list[dict]:
-        base = (select(S.c.id, S.c.client_id, S.c.service_type_code, S.c.status, ST.c.name_ar, ST.c.name_en)
-                .join(ST, ST.c.code == S.c.service_type_code).where(S.c.status != "archived")
+        base = (select(S.c.id, S.c.client_id, S.c.service_type_code, S.c.status, ST.c.name_ar, ST.c.name_en,
+                       S.c.project_id, m.projects.c.name.label("project_name"))
+                .join(ST, ST.c.code == S.c.service_type_code)
+                .outerjoin(m.projects, m.projects.c.id == S.c.project_id).where(S.c.status != "archived")
                 .order_by(ST.c.sort_order, S.c.id))
         if kind == "overhead":
             return [r | {"purposes": []} for r in db.rows(conn, base.where(S.c.service_type_code == COMPANY))]

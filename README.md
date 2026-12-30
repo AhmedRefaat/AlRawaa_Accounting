@@ -52,6 +52,22 @@ service tabs, account panels, modal entry dialogs) — without its demo banner a
 * Ledger entries are never edited or deleted: corrections are reversal entries with a mandatory reason.
 * Changes by employee/client accounts appear in *Review changes*; marking them reviewed is itself logged.
 
+## Projects and team notes
+
+* **Projects** – a client can have several projects. Each is *Single service* (exactly one service account) or
+  *Complete project* (all or part of the client's services) and has a status: Planned, Started, On hold,
+  Waiting for client, Waiting for authority, Done, Cancelled. Only admins create/rename projects, change the
+  status or move services (client file → *Projects* → *Manage project*). The same service type may be opened twice
+  for a client only in different projects; tabs and pickers then read "Design · Villa". Balances stay per service —
+  moving a service between projects never changes a figure. Clients see their projects and statuses in the portal
+  (with the *status* publication flag).
+* **Team notes** – staff with `comments` rights add notes on the client or on one project (client file → *Team
+  notes*). The newest note is shown at the top of the file and on the directory card so the team sees where things
+  stand. Authors edit their own notes; the author or an admin hides one. Nothing is deleted: the old text stays in
+  the activity log, and employee notes appear in *Review changes*. Notes are never shown to clients.
+* Migration `0003` adds both; existing employees who can read a client get `comments` read + create on the same
+  clients. Run `alembic upgrade head` on Neon before deploying this version.
+
 ## App logo (admin only)
 
 Hover the logo at the top of the sidebar → a 📌 appears (always visible on touch screens) → choose a PNG, JPG,

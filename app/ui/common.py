@@ -84,6 +84,23 @@ def label(row: dict | None, prefix: str = "name") -> str:
     return row.get(f"{prefix}_{lang()}") or row.get(f"{prefix}_ar") or ""
 
 
+def svc_label(row: dict | None, prefix: str = "name") -> str:
+    """Service label: type name plus its project ("تصميم · فيلا الشروق") so two same-type services of different
+    projects are told apart; plain type name for services outside a project."""
+    base = label(row, prefix)
+    project = (row or {}).get("project_name")
+    return f"{base} · {project}" if project else base
+
+
+PROJECT_TONE = {"planned": "slate", "started": "", "on_hold": "red", "waiting_client": "sand",
+                "waiting_authority": "sand", "done": "", "cancelled": "red"}
+
+
+def project_tag(status: str) -> str:
+    """Coloured status chip for a project (shared by the client file and the client portal)."""
+    return tag(t(f"pj_status_{status}"), PROJECT_TONE.get(status, ""))
+
+
 # ============================================================================ HTML fragments
 def html_block(markup: str) -> None:
     """Render trusted (already escaped) markup inside the prototype's scoped ``.ra`` class."""

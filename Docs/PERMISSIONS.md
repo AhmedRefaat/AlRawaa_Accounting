@@ -31,6 +31,11 @@ module. `–` = action does not exist for that module.
 | estimates | ✓ | ✓ | ✓ | ✓ | ✓ | estimate drafts; X = accept a revision |
 | settlement | ✓ | ✓ | – | ✓ | ✓ | suppliers, obligations, payment links |
 | overhead | ✓ | ✓ | – | ✓ | ✓ | company account only (record scope own/all) |
+| comments | ✓ | ✓ | – | – | – | staff notes on the client / a project (never shown to clients). Only the author edits their own note; the author or an admin hides it (no delete; old text stays in the audit log) |
+
+Projects (grouping a client's services + project status) are visible to everyone who can read the client file,
+but creating/renaming projects, changing their status and moving services between projects is **admin only**.
+Employees with `agreements.C` may choose an existing project when opening a service.
 
 A split receipt needs `C` on **every** module its allocation purposes map to (`fees` → fees_received,
 `pass_through`/`execution` → pass_through). Corrections are reversals/replacements with a reason; nothing posted
@@ -51,8 +56,8 @@ is edited in place or deleted.
 
 | Preset | Grants |
 |---|---|
-| viewer | R on clients, contact, status, agreements, fees_received, pass_through, expenses, cash, estimates, settlement |
-| editor | clients R/E, contact R/E, status R/E, agreements R/C/E, fees_received R/C, pass_through R/C, expenses R/C, cash R, estimates R/C/E, settlement R/C |
+| viewer | R on clients, contact, status, agreements, fees_received, pass_through, expenses, cash, estimates, settlement, comments |
+| editor | clients R/E, contact R/E, status R/E, agreements R/C/E, fees_received R/C, pass_through R/C, expenses R/C, cash R, estimates R/C/E, settlement R/C, comments R/C |
 | expense_recorder | clients R, expenses R/C with record scope **own** |
 
 No preset includes `correct`, `export`, `fee_margin` or `overhead`; grant those explicitly.
@@ -73,7 +78,7 @@ Per client override, falling back to the global default (`app_settings.portal_de
 
 | Flag | Default | Shows |
 |---|---|---|
-| status | on | service status + public note |
+| status | on | service status + public note, and the client's projects with their status |
 | agreed_fees | on | agreed fee / supervision rate |
 | fees_received | on | fees received |
 | fees_outstanding | on | outstanding fees |

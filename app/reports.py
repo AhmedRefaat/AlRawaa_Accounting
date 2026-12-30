@@ -36,6 +36,7 @@ from sqlalchemy.engine import Connection
 
 from app import db
 from app import models as m
+from app import projects
 from app.config import cairo_today
 from app.errors import Forbidden, NotFound, require
 from app.logging_config import get_logger, timed
@@ -317,7 +318,7 @@ def _service_rows(conn: Connection, where, as_of: date, *, service_id: int | Non
     One grouped query: services (+ client + type labels) with every :class:`ServiceTotals` component as of
     ``as_of``. ``where`` is the authorization condition on ``clients.id`` (applied before anything is read).
     """
-    s, c, st = m.services, m.clients, m.service_types
+    s, c, st, pj = m.services, m.clients, m.service_types, m.projects
     base = (select(s.c.id.label("service_id"), s.c.client_id)
             .select_from(s.join(c, c.c.id == s.c.client_id))
             .where(c.c.kind == "client", where))
@@ -413,6 +414,8 @@ def _service_rows(conn: Connection, where, as_of: date, *, service_id: int | Non
     stmt = (select(
         s.c.id.label("service_id"), s.c.client_id, s.c.service_type_code, s.c.status, s.c.opened_on,
         s.c.public_status, s.c.public_note, s.c.public_updated_at, s.c.notes.label("service_notes"),
+        s.c.project_id, pj.c.name.label("project_name"), pj.c.kind.label("project_kind"),
+        pj.c.status.label("project_status"),
         st.c.name_ar.label("type_name_ar"), st.c.name_en.label("type_name_en"), st.c.fee_basis, st.c.sort_order,
         c.c.file_number, c.c.name.label("client_name"), c.c.plot_number, c.c.is_active.label("client_active"),
         z(rec.c.fees_received_pt).label("fees_received_pt"),
@@ -433,7 +436,7 @@ def _service_rows(conn: Connection, where, as_of: date, *, service_id: int | Non
         agr.c.fixed_fee_pt, agr.c.rate_bp, agr.c.supervision_basis, agr.c.eligible_basis_note,
         agr.c.excluded_basis_note, (draft.c.service_id.isnot(None)).label("has_draft_agreement"))
         .select_from(svc.join(s, s.c.id == svc.c.service_id).join(c, c.c.id == s.c.client_id)
-                     .join(st, st.c.code == s.c.service_type_code)
+                     .join(st, st.c.code == s.c.service_type_code).outerjoin(pj, pj.c.id == s.c.project_id)
                      .outerjoin(rec, rec.c.service_id == s.c.id).outerjoin(exp, exp.c.service_id == s.c.id)
                      .outerjoin(obl, obl.c.service_id == s.c.id).outerjoin(lnk, lnk.c.service_id == s.c.id)
                      .outerjoin(agr, agr.c.service_id == s.c.id).outerjoin(draft, draft.c.service_id == s.c.id))
@@ -523,7 +526,7 @@ def project_service(p: Principal, row: dict, groups: set[str] | None = None) -> 
         "service_id": row["service_id"], "client_id": row["client_id"], "file_number": row["file_number"],
         "service_type_code": row["service_type_code"], "type_name_ar": row["type_name_ar"],
         "type_name_en": row["type_name_en"], "status": row["status"], "opened_on": row["opened_on"],
-        "is_execution": is_exec,
+        "is_execution": is_exec, "project_id": row.get("project_id"), "project_name": row.get("project_name"),
     }
     if p.is_staff:
         out["notes"] = row.get("service_notes", "")
@@ -595,14 +598,16 @@ def client_directory(p: Principal, q: str = "", include_inactive: bool = False, 
     def work(conn):
         clients = db.rows(conn, stmt)
         ids = [r["id"] for r in clients]
+        pj = m.projects
         svc = db.rows(conn, select(s.c.id, s.c.client_id, s.c.service_type_code, s.c.status, st.c.name_ar,
-                                   st.c.name_en)
-                      .select_from(s.join(st, st.c.code == s.c.service_type_code))
+                                   st.c.name_en, s.c.project_id, pj.c.name.label("project_name"))
+                      .select_from(s.join(st, st.c.code == s.c.service_type_code)
+                                   .outerjoin(pj, pj.c.id == s.c.project_id))
                       .where(s.c.client_id.in_(ids)).order_by(st.c.sort_order, s.c.id)) if ids else []
-        return clients, svc
+        return clients, svc, projects.latest_comments(conn, p, ids)
 
     with timed(log, "report.client_directory"):
-        clients, svc = db.read(work, label="reports.directory")
+        clients, svc, last = db.read(work, label="reports.directory")
     by_client: dict[int, list] = {}
     for r in svc:
         by_client.setdefault(r.pop("client_id"), []).append(r)
@@ -610,6 +615,8 @@ def client_directory(p: Principal, q: str = "", include_inactive: bool = False, 
     for r in clients:
         item = _client_fields(p, r, visible_groups(p, r["id"]))
         item["services"] = by_client.get(r["id"], [])
+        if r["id"] in last:                 # only present where comments.read holds
+            item["last_comment"] = last[r["id"]]
         out.append(item)
     return out
 
@@ -630,19 +637,22 @@ def service_account(p: Principal, service_id: int, as_of: date | None = None) ->
 
 
 def client_profile(p: Principal, client_id: int, as_of: date | None = None) -> dict:
-    """Client fields + every service with its projected account panel (one services query)."""
+    """Client fields + every service with its projected account panel (one services query) + the client's
+    projects (name, kind, status; part of the client file, so ``clients.read`` is enough)."""
     if not p.is_staff:
         raise Forbidden()
     as_of = _as_of(as_of)
 
     def work(conn):
         client = _require_client_visible(p, conn, client_id)
-        return client, _service_rows(conn, access_clause(p, "clients", m.clients.c.id), as_of, client_id=client_id)
+        return (client,
+                _service_rows(conn, access_clause(p, "clients", m.clients.c.id), as_of, client_id=client_id),
+                projects.projects_for_client(conn, client_id))
 
-    client, rows = db.read(work, label="reports.client_profile")
+    client, rows, project_rows = db.read(work, label="reports.client_profile")
     groups = visible_groups(p, client_id)
     out = _client_fields(p, client, groups)
-    out.update(as_of=as_of, services=[project_service(p, r, groups) for r in rows])
+    out.update(as_of=as_of, services=[project_service(p, r, groups) for r in rows], projects=project_rows)
     return out
 
 
@@ -1094,6 +1104,8 @@ def portal_statement(p: Principal) -> dict:
             raise NotFound()
         flags = portal_flags(conn, cid)
         rows = _service_rows(conn, c.c.id == cid, as_of, client_id=cid, include_archived=False)
+        # Projects (name, kind, status) are published with the progress status; nothing else of a project exists.
+        project_rows = projects.projects_for_client(conn, cid) if flags["status"] else []
         receipts = expenses = []
         if flags["receipts_list"]:
             h, ra, s, st = m.receipt_headers, m.receipt_allocations, m.services, m.service_types
@@ -1120,15 +1132,16 @@ def portal_statement(p: Principal) -> dict:
                 .where(e.c.client_id == cid, s.c.status != "archived", e.c.funding == "client",
                        e.c.entry_type == "original", ~select(1).where(e_rev.c.reverses_id == e.c.id).exists())
                 .order_by(e.c.business_date.desc(), e.c.id.desc()).limit(500))
-        return client, flags, rows, receipts, expenses
+        return client, flags, rows, receipts, expenses, project_rows
 
-    client, flags, rows, receipts, expenses = db.read(work, label="reports.portal")
+    client, flags, rows, receipts, expenses, project_rows = db.read(work, label="reports.portal")
     services = []
     for r in rows:
         t = totals_from_row(r)
         is_exec = r["service_type_code"] == "execution"
         svc: dict[str, Any] = {"service_id": r["service_id"], "service_type_code": r["service_type_code"],
-                               "type_name_ar": r["type_name_ar"], "type_name_en": r["type_name_en"]}
+                               "type_name_ar": r["type_name_ar"], "type_name_en": r["type_name_en"],
+                               "project_id": r["project_id"] if flags["status"] else None}
         if flags["status"]:
             svc.update(public_status=r["public_status"], public_note=r["public_note"],
                        public_updated_at=r["public_updated_at"])
@@ -1154,6 +1167,9 @@ def portal_statement(p: Principal) -> dict:
         services.append(svc)
     out: dict[str, Any] = {"file_number": client.file_number, "name": client.name, "as_of": as_of,
                            "flags": flags, "services": services}
+    if flags["status"]:
+        out["projects"] = [{k: pr[k] for k in ("id", "name", "kind", "status", "status_updated_at")}
+                           for pr in project_rows]
     if flags["receipts_list"]:
         out["receipts"] = receipts
     if flags["expenses"]:

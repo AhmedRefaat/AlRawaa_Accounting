@@ -1,0 +1,171 @@
+# دفتر الشركة · Daftar — company ledger & client portal
+
+Bilingual (Arabic RTL / English LTR) company ledger with a read-only client portal.
+**Python 3.13 · Streamlit 1.69 · PostgreSQL (Neon) · SQLAlchemy Core · Alembic.**
+
+Business rules come from `Docs/RA-system .txt`; the build contract is
+`Docs/Download the architecture specification.md`; the look follows the HTML trial
+`Docs/دفتر الشركة - نموذج تجريبي.html` (green navigation, cream workspace, summary cards, client cards,
+service tabs, account panels, modal entry dialogs) — without its demo banner and quick-login buttons.
+
+---
+
+## What it does
+
+| Area | Highlights |
+|---|---|
+| Dashboard | Summary cards, company result (estimated and realized bases), latest receipts/expenses |
+| Clients | Directory + search by name / file number / plot (Arabic-normalized); immutable file numbers |
+| Client file | One tab per service: independent account panel (cash balance, fee margin, outstanding fees, pass-through remaining), agreement versions (draft → approve, revisions need a reason), transactions, reversal-based corrections |
+| Receipts | Split receipts across services/purposes (must balance — enforced by the database), void + replacement |
+| Expenses | Per-service categories, funding (client money / our fees), own-expenses-only scope |
+| Execution | Estimates from template (draft/accept/supersede), suppliers, obligations, payment links (a contractor payment is counted **once**), supervision fee on paid/approved basis |
+| Company account | Overhead (reserved company file 1000) and company result |
+| Admin | Employees & admins, per-module rights (view / create / edit / void(correct) / export), client scope (all current & future / named), section & field visibility, presets, live preview |
+| Client portal | Client logs in with `c<file number>` and sees **only** his own published status / fees / receipts |
+| Change log | Append-only, hash-chained audit log of every change; per-client history; integrity check |
+| Review queue | Every change made by a non-admin account is flagged for the admin to review (informational — it does not block or undo the change) |
+| Backups | Admin creates and downloads a backup ZIP from the app; verify a backup; CLI restore |
+| Languages | Full Arabic & English, persisted per user, Arabic & Western digits accepted, EGP + Egyptian dates |
+| Fun | Users whose name contains "fatma"/"fatama" (any case, Arabic فاطمة too) get balloons on sign-in 🎈 |
+
+## Where are the account details (employees, admins, clients)?
+
+* When an admin creates an employee/admin account, provisions a client, or resets a password, the app shows the
+  **username and a random temporary password ONCE** in a dialog (copy it and hand it over securely).
+* The database stores **only an Argon2id hash** — nobody (including admins and backups) can read a password later.
+* The temporary password **expires after 24 hours** and **must be changed at first sign-in**.
+* Lost password → admin opens *Users & permissions* → *Staff* or *Client logins* tab → pick the user (any employee,
+  admin or client) → *Reset password* (asks for the admin's own password) → a new one-time temporary password is
+  shown. All sessions of that user are revoked.
+* Any signed-in user (admin, employee or client) can change their own password at any time under *My account*
+  (current password + new password twice). This signs out their other browsers.
+* The account list (username, name, role, active, last sign-in, scope) is on *Users & permissions*; a client's
+  login username is also shown on *What clients see* and on the client file.
+
+## Change log and review (cannot be removed)
+
+* Every write goes through one path (`app/tx.py`) that records an audit event: who, when, what, before/after.
+* Audit tables are **append-only** in PostgreSQL (triggers reject `UPDATE`/`DELETE`/`TRUNCATE`); events are
+  **hash-chained**, so even a database owner who disables triggers is detected by *Activity log → Verify integrity*
+  or `python -m scripts.verify_audit`.
+* Ledger entries are never edited or deleted: corrections are reversal entries with a mandatory reason.
+* Changes by employee/client accounts appear in *Review changes*; marking them reviewed is itself logged.
+
+## App logo (admin only)
+
+Hover the logo at the top of the sidebar → a 📌 appears (always visible on touch screens) → choose a PNG, JPG,
+WEBP or GIF up to 5 MB → *Save logo*. The image is re-encoded and downscaled to 256 px with Pillow (SVG is
+refused), stored in the `app_settings` table (so it survives Streamlit Cloud restarts and is part of backups),
+shown on the sidebar and the login page, and audited as `branding.logo_changed`. *Restore default* brings back
+the "د" mark (`branding.logo_reset`). Code: `app/branding.py`.
+
+## Project layout
+
+```
+streamlit_app.py            entry point: page registry, green sidebar, session checks
+app/                        config, db, models (schema), tx (write path + audit), permissions, auth, accounts,
+                            ledger, settlement, reports, audit, backup, money, i18n, catalog, logging_config
+app/ui/                     pages (dashboard, clients, receipts, expenses, estimates, settlement, overhead,
+                            admin, audit, client_portal, account, login, common)
+app/locales/                ar*.json / en*.json   (key parity is tested)
+app/styles/                 daftar.css, rtl.css, ltr.css
+alembic/versions/           0001 schema, 0002 triggers/invariants/seed
+scripts/                    bootstrap_admin, seed_demo, import_workbook, backup_db, restore_db, verify_audit
+tests/unit, integration, e2e
+Docs/                       RUNBOOK, PERMISSIONS, ASSUMPTIONS, DEPLOY_CHECKLIST, reconciliation_template.csv,
+                            evidence/ (screenshots vs. the HTML trial)
+```
+
+## Run locally
+
+Requirements: Python 3.13 and PostgreSQL 15+ (local) or a Neon branch.
+Configuration: environment variables or `.streamlit/secrets.toml` (copy `.streamlit/secrets.toml.example`).
+
+### Windows PowerShell
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+$env:MIGRATION_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/daftar_dev"
+.\.venv\Scripts\python -m alembic upgrade head
+$env:DATABASE_URL = $env:MIGRATION_DATABASE_URL; $env:APP_ENV = "development"
+.\.venv\Scripts\python -m scripts.bootstrap_admin --username owner --full-name "Owner Name"   # password prompt
+.\.venv\Scripts\python -m scripts.seed_demo          # optional SYNTHETIC data (refused on production)
+.\.venv\Scripts\python -m streamlit run streamlit_app.py
+```
+
+### POSIX (bash / zsh)
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+export MIGRATION_DATABASE_URL="postgresql://postgres@127.0.0.1:5432/daftar_dev"
+.venv/bin/python -m alembic upgrade head
+export DATABASE_URL="$MIGRATION_DATABASE_URL" APP_ENV=development
+.venv/bin/python -m scripts.bootstrap_admin --username owner --full-name "Owner Name"
+.venv/bin/python -m scripts.seed_demo
+.venv/bin/python -m streamlit run streamlit_app.py
+```
+
+Note: the session lives in the Streamlit session only (no browser cookie), so a browser refresh asks for sign-in
+again. This is deliberate (no browser-only authentication).
+
+## Tests
+
+Unit tests run anywhere; integration and browser tests need a **disposable** PostgreSQL server (the suite creates
+and drops its own databases named after the URL).
+
+```powershell
+$env:DAFTAR_TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:55432/daftar_test"
+.\.venv\Scripts\python -m pytest tests\unit tests\integration -q        # unit + real PostgreSQL
+.\.venv\Scripts\python -m playwright install chromium                    # once
+.\.venv\Scripts\python -m pytest tests\e2e -q                            # browser flows (AR/EN, roles, mobile)
+```
+
+```bash
+export DAFTAR_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/daftar_test
+.venv/bin/python -m pytest tests/unit tests/integration -q
+.venv/bin/python -m playwright install chromium && .venv/bin/python -m pytest tests/e2e -q
+```
+
+## Operations
+
+Use the Neon **direct** URL in `MIGRATION_DATABASE_URL` for these:
+
+| Command | Purpose |
+|---|---|
+| `python -m scripts.bootstrap_admin --username U --full-name "N"` | first admin (refuses if one exists) |
+| `python -m scripts.bootstrap_admin --recover U` | reset a locked-out admin, revoke its sessions |
+| `python -m scripts.backup_db --out backups/` | backup ZIP (no password hashes) |
+| `python -m scripts.restore_db FILE.zip [--dry-run]` | restore into an empty, migrated database only |
+| `python -m scripts.verify_audit` | verify the audit hash chain (exit 1 if broken) |
+| `python -m scripts.seed_demo` | synthetic demo data (never on production) |
+| `python -m scripts.import_workbook WB.xlsx --inventory / --dry-run / --apply ID --approved-by U` | one-off, admin-approved workbook migration |
+
+Backups from the app: *Backups* page (admin only) → *Create backup* → download the ZIP; *Verify* checks a ZIP.
+Restored accounts have no usable password; the admin recovers with `bootstrap_admin --recover` and re-issues
+temporary passwords. Neon point-in-time restore remains the primary disaster-recovery tool — see `Docs/RUNBOOK.md`.
+
+## Deploy: GitHub → Streamlit Community Cloud → Neon
+
+1. **Neon**: create the project (region near Egypt, e.g. `eu-central-1`) and database `daftar`; note the **pooled**
+   URL (app) and the **direct** URL (migrations), both with `sslmode=require`.
+2. **Schema** (from your machine): `MIGRATION_DATABASE_URL=<direct>` → `python -m alembic upgrade head` →
+   `python -m scripts.bootstrap_admin ...` → `python -m scripts.verify_audit`.
+3. **GitHub**: push this folder to a **private** repository (the `.gitignore` excludes secrets, logs, backups,
+   workbooks, evidence of real data).
+4. **Streamlit Community Cloud**: New app → repo/branch → main file `streamlit_app.py` → Python 3.13 →
+   *Settings → Secrets* (placeholders only shown here):
+
+   ```toml
+   DATABASE_URL = "postgresql://<app_user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/daftar?sslmode=require"
+   APP_ENV = "production"
+   LOG_LEVEL = "INFO"
+   ```
+5. Smoke-test and sign off using `Docs/DEPLOY_CHECKLIST.md`. For every release: backup → migrate staging →
+   smoke → migrate production → redeploy → `verify_audit`.
+
+**Do not load real records** until the owner signs off permissions (`Docs/PERMISSIONS.md`), the accounting
+assumptions (`Docs/ASSUMPTIONS.md`), the workbook reconciliation (`Docs/reconciliation_template.csv`), site
+privacy, and a restore rehearsal (`Docs/RUNBOOK.md`).

@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#0f3d2e"              # deep green (HTML trial header/buttons)
+backgroundColor = "#faf7ef"           # cream paper
+secondaryBackgroundColor = "#f1ecdd"  # sidebar / inputs
+textColor = "#1f2d27"
+font = "sans serif"
+
+[server]
+headless = true
+runOnSave = false
+maxUploadSize = 25                    # MB (backup verify / admin uploads)
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = false

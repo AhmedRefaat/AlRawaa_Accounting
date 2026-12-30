@@ -1,0 +1,20 @@
+{
+  "err_client_inactive": "This client file is deactivated - new entries are not allowed",
+  "err_nothing_to_change": "Nothing to change",
+  "err_company_locked": "The company account cannot be changed this way",
+  "err_service_status": "Check the service status",
+  "err_public_status": "Check the published status",
+  "err_public_note": "The client note is too long (max 300 characters)",
+  "err_agreement": "Check the agreement details",
+  "err_fee_kind": "The fee type does not match this service (fixed fee or supervision rate)",
+  "err_supervision_basis": "Choose the supervision basis: paid costs or approved charges",
+  "err_agreement_draft_exists": "This service already has a draft agreement - edit or discard it first",
+  "err_agreement_not_draft": "Only a draft agreement can be changed",
+  "err_agreement_effective_taken": "An approved agreement already starts on this date",
+  "err_allocations": "Split the receipt into 1-20 lines, each with a service, purpose and amount",
+  "err_reference": "The reference is too long",
+  "err_receipt_purpose": "Execution funds can only be recorded on the execution service",
+  "err_expense": "Check the expense details",
+  "err_eligible_agreement": "Supervision eligibility needs an approved supervision agreement in force on the expense date",
+  "err_expense_linked": "This expense is linked to a supplier payment - remove the link first"
+}

@@ -1,0 +1,3 @@
+/* English: left-to-right layout; active nav marker on the left edge. */
+.stApp,div[role=dialog]{direction:ltr}
+.st-key-sidebar button[data-testid="stBaseButton-primary"]{box-shadow:inset 3px 0 #cbb875!important}

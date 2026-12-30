@@ -1,0 +1,23 @@
+{
+ "err_config": "The application is not fully configured (database). Contact the system administrator.",
+ "err_logo_empty": "Please choose an image file.",
+ "err_logo_too_large": "The image is too large (maximum 5 MB).",
+ "err_logo_type": "Unsupported file. Use a PNG, JPG, WEBP or GIF image.",
+ "force_change_p": "For your security, choose your own new password before continuing. Temporary passwords expire automatically.",
+ "force_change_title": "Welcome {name}, change your temporary password",
+ "logo_change": "Change app logo",
+ "logo_choose": "Choose an image",
+ "logo_hint": "PNG, JPG, WEBP or GIF, up to {mb} MB. It is resized automatically; a square image looks best.",
+ "logo_reset": "Restore default",
+ "logo_save": "Save logo",
+ "logo_saved": "Logo updated",
+ "nav_backup": "Backups",
+ "nav_client_file": "Client file",
+ "nav_estimates": "Estimates",
+ "nav_publication": "What clients see",
+ "nav_review": "Review changes",
+ "nav_settlement": "Execution settlement",
+ "password_changed": "Password changed successfully",
+ "retry": "Retry",
+ "temp_password_label": "Current (temporary) password"
+}

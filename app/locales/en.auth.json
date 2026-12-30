@@ -1,0 +1,22 @@
+{
+  "err_admin_only": "Only the administrator can do this",
+  "err_lang": "Choose Arabic or English",
+  "err_grant": "Check the permissions for {module}",
+  "err_portal_flags": "Unknown publication setting",
+  "err_login_failed": "Incorrect username or password",
+  "err_login_throttled": "Too many sign-in attempts. Please wait a few minutes and try again",
+  "err_temp_expired": "This temporary password has expired. Ask the administrator to issue a new one",
+  "err_reauth_failed": "Password confirmation failed - nothing was changed",
+  "err_password_long": "Password is too long",
+  "err_password_repeated": "Password cannot be a single repeated character",
+  "err_password_username": "Password must not contain your username or name",
+  "err_password_common": "This password is too common - choose another",
+  "err_password_same": "The new password must be different from the current one",
+  "err_self_deactivate": "You cannot disable your own account",
+  "err_override_scope": "Per-client permissions apply only to clients in the employee's scope",
+  "err_company_scope": "The company account cannot be added to client scope",
+  "auth_reauth_prompt": "Confirm your password to continue",
+  "auth_temp_once": "Temporary password - shown only once. Hand it over through a verified channel",
+  "auth_temp_expires": "Expires: {when}",
+  "auth_must_change": "Please choose a new password before continuing"
+}

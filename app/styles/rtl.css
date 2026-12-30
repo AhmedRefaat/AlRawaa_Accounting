@@ -1,0 +1,6 @@
+/* Arabic: right-to-left layout; numeric inputs stay LTR so digits/separators read correctly. */
+.stApp,div[role=dialog],[data-baseweb="popover"]{direction:rtl}
+.stApp [data-testid="stMarkdownContainer"],div[role=dialog] [data-testid="stMarkdownContainer"]{text-align:right}
+.stApp input[type=number],.stApp input[autocomplete]{direction:ltr}
+[data-testid="InputInstructions"]{display:none}
+[data-testid="stCode"] code{unicode-bidi:plaintext;text-align:start}

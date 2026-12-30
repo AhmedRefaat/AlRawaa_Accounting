@@ -1,0 +1,11 @@
+# Runtime dependencies (pinned; Streamlit Community Cloud installs this file).
+streamlit==1.69.0
+SQLAlchemy==2.1.10
+psycopg2-binary==2.9.13
+argon2-cffi==25.1.0
+alembic==1.16.5
+openpyxl==3.1.5
+pandas==3.1.2
+python-dotenv==1.2.5
+tzdata==2026.6
+pillow==13.0.0

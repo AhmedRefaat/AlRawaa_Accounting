@@ -1,0 +1,43 @@
+# Python / tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+junit*.xml
+.tox/
+
+# Secrets - never commit
+.streamlit/secrets.toml
+.env
+.env.*
+*.pem
+*.key
+
+# Data, backups, logs (may contain client data)
+logs/
+data/
+backups/
+imports/
+*.zip
+*.dump
+*.sql.gz
+*.xlsx
+*.xlsm
+*.xls
+Docs/*.xlsx
+!Docs/reconciliation_template.xlsx
+discrepancies_*.csv
+reconciliation_batch*.csv
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+﻿file_number,service,measure,workbook_egp,app_egp,difference_egp,explanation,reviewer,reviewed_on,owner_sign_off
+1001,building_permits,receipts,0.00,0.00,0.00,<example row - delete>,<reviewer username>,YYYY-MM-DD,<owner initials>
+1001,building_permits,expenses,0.00,0.00,0.00,,,,
+1001,execution,receipts,0.00,0.00,0.00,,,,
+1001,execution,expenses,0.00,0.00,0.00,,,,
+1000,company,expenses,0.00,0.00,0.00,overhead (company account),,,
+TOTAL,all,receipts,0.00,0.00,0.00,must equal the workbook grand total,,,
+TOTAL,all,expenses,0.00,0.00,0.00,must equal the workbook grand total,,,

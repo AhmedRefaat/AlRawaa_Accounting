@@ -269,5 +269,5 @@
  "ua_pwd_hint": "At least {n} characters. Avoid your name, your username and common passwords. Changing it signs you out on every other device.",
  "ua_pwd_required": "Enter the current and the new password",
  "ua_language_hint": "Saved on your account and used every time you sign in.",
- "ua_sessions_note": "For your security, a page refresh or a long pause asks you to sign in again."
+ "ua_sessions_note": "A page refresh keeps you signed in; after 10 minutes without activity you have to sign in again."
 }

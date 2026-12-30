@@ -98,7 +98,7 @@ class Settings:
     # ---- authentication policy (contract §5; configurable starting points)
     @staticmethod
     def session_idle_minutes() -> int:
-        return _int("SESSION_IDLE_MINUTES", 30, 5, 24 * 60)
+        return _int("SESSION_IDLE_MINUTES", 10, 5, 24 * 60)
 
     @staticmethod
     def session_absolute_hours() -> int:

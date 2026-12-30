@@ -186,8 +186,9 @@ export DATABASE_URL="$MIGRATION_DATABASE_URL" APP_ENV=development
 .venv/bin/python -m streamlit run streamlit_app.py
 ```
 
-Note: the session lives in the Streamlit session only (no browser cookie), so a browser refresh asks for sign-in
-again. This is deliberate (no browser-only authentication).
+Note: a browser refresh keeps you signed in. The random session handle is also kept in a first-party cookie
+(`daftar_session`, SameSite=Lax, Secure on HTTPS) that expires after `SESSION_IDLE_MINUTES` (default 10) without
+activity; the server re-validates it on every request (idle, 8 h absolute limit, revocation, deactivation).
 
 ## Tests
 

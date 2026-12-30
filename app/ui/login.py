@@ -3,8 +3,9 @@ Sign-in and the forced first-login password change.
 
 Security notes (contract §5):
 * No public sign-up and no quick-login/demo buttons. Failure messages are generic.
-* The session handle lives only in ``st.session_state`` (never in the URL or a cookie). A browser refresh
-  starts a new Streamlit session, so the user signs in again — this is intentional.
+* The session handle lives in ``st.session_state`` and in a short-lived first-party cookie
+  (:mod:`app.ui.session_cookie`), so a browser refresh keeps the user signed in until the session has been
+  idle for ``SESSION_IDLE_MINUTES`` (default 10). Never in the URL.
 * Accounts created or reset by an admin carry a temporary password: until it is changed, the user only
   sees the change-password screen (enforced server-side too: ``Principal.must_change_password``).
 * Fatma (فاطمة) gets balloons after signing in 🎈.
@@ -17,6 +18,7 @@ import streamlit as st
 from app import auth
 from app.i18n import t
 from app.logging_config import get_logger
+from app.ui import session_cookie
 from app.ui.common import brand_html, error_message, esc, html_block
 
 log = get_logger("ui.login")
@@ -120,6 +122,7 @@ def sign_out() -> None:
     for key in list(st.session_state.keys()):
         del st.session_state[key]
     st.session_state["lang"] = keep_lang
+    session_cookie.request_clear()
 
 
 def after_login_effects() -> None:

@@ -148,7 +148,7 @@ def test_expired_temp_password(pg, real_admin):
 def test_session_idle_and_absolute_expiry(pg, real_admin):
     t1 = auth.login("admin1", ADMIN_PW).token
     t2 = auth.login("admin1", ADMIN_PW).token
-    _exec(pg, "UPDATE auth_sessions SET last_seen_at = now() - interval '31 minutes' WHERE token_hash = :h",
+    _exec(pg, "UPDATE auth_sessions SET last_seen_at = now() - interval '11 minutes' WHERE token_hash = :h",
           h=auth.token_hash(t1))
     _exec(pg, "UPDATE auth_sessions SET expires_at = now() - interval '1 second' WHERE token_hash = :h",
           h=auth.token_hash(t2))
@@ -157,7 +157,7 @@ def test_session_idle_and_absolute_expiry(pg, real_admin):
         "expired_idle,expired_absolute"
     # activity within the idle window keeps the session alive and touches last_seen_at
     t3 = auth.login("admin1", ADMIN_PW).token
-    _exec(pg, "UPDATE auth_sessions SET last_seen_at = now() - interval '20 minutes' WHERE token_hash = :h",
+    _exec(pg, "UPDATE auth_sessions SET last_seen_at = now() - interval '8 minutes' WHERE token_hash = :h",
           h=auth.token_hash(t3))
     assert auth.validate_session(t3) is not None
     assert _scalar(pg, "SELECT last_seen_at > now() - interval '1 minute' FROM auth_sessions WHERE token_hash = :h",

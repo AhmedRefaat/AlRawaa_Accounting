@@ -146,10 +146,11 @@ def test_admin_creates_client_and_client_sees_only_own_portal(page, accounts):
     sign_in(page, accounts, username, goto=False)   # forced change happens inside
     _assert_portal_is_private(page, new_name)
 
-    # Staff page URLs: a reload starts a new session (sign in again); the hidden pages must not open.
+    # Staff page URLs: a reload keeps the session (short-lived cookie), but the hidden pages must not open.
     for path in ("clients", "users"):
         page.goto(f"{BASE_URL}/{path}")
-        sign_in(page, accounts, username, goto=False)
+        page.locator(".st-key-sidebar").wait_for(timeout=30_000)
+        settle(page)
         _assert_portal_is_private(page, new_name)
         assert page.locator(".st-key-cl_add").count() == 0
         assert page.locator(".st-key-ua_new_user").count() == 0

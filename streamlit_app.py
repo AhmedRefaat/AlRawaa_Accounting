@@ -5,7 +5,8 @@ Daftar Al-Sharika (دفتر الشركة) — Streamlit entry point.
 
 Per rerun:
 1. page config, correlation id, CSS for the active language (Arabic RTL / English LTR);
-2. **session gate** — the opaque token in ``st.session_state`` is verified against ``auth_sessions`` on EVERY
+2. **session gate** — the opaque token in ``st.session_state`` (restored from a short-lived cookie after a
+   browser refresh, see :mod:`app.ui.session_cookie`) is verified against ``auth_sessions`` on EVERY
    rerun (revocation, idle and absolute expiry take effect immediately) and the Principal is reloaded, so
    permission changes apply on the user's next click;
 3. forced password change for temporary passwords;
@@ -32,7 +33,7 @@ from app.config import ConfigError  # noqa: E402
 from app.i18n import t  # noqa: E402
 from app.logging_config import get_logger, new_correlation_id, set_correlation_id  # noqa: E402
 from app.permissions import Principal  # noqa: E402
-from app.ui import common  # noqa: E402
+from app.ui import common, session_cookie  # noqa: E402
 from app.ui.common import esc, html_block, num  # noqa: E402
 from app.ui.login import after_login_effects, render_forced_change, render_login, sign_out  # noqa: E402
 
@@ -198,14 +199,25 @@ def _quick_search(pages: dict) -> None:
 
 
 def _authenticate() -> Principal | None:
+    """Principal of the session handle in ``st.session_state`` or — after a browser refresh — in the cookie."""
     token = st.session_state.get("auth_token")
+    restored = False
     if not token:
-        return None
+        token = session_cookie.restore_token()
+        if not token:
+            return None
+        restored = True
     p = auth.validate_session(token)
     if p is None:
-        log.info("session.invalid_or_expired")
+        log.info("session.invalid_or_expired", restored=restored)
         sign_out()
         st.session_state["_expired"] = True
+        return None
+    if restored:
+        st.session_state["auth_token"] = token
+        if p.lang in ("ar", "en"):
+            st.session_state["lang"] = p.lang
+        log.info("session.restored_after_refresh")
     return p
 
 
@@ -215,9 +227,11 @@ def main() -> None:
     common.inject_css()
 
     p = _authenticate()
+    session_cookie.apply_pending_clear()
     if p is None:
         render_login()
         return
+    session_cookie.remember(st.session_state["auth_token"])   # every rerun = activity: slide the idle window
     st.session_state["principal"] = p
     if p.must_change_password:
         render_forced_change(p)

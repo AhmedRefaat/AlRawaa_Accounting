@@ -30,7 +30,7 @@ configuration or small code change unless marked *schema*.
 
 10. **Temporary passwords** are random, shown once, valid **24 h** (`TEMP_PASSWORD_HOURS`), must be changed at
     first sign-in.
-11. **Sessions**: **30 min idle**, **8 h absolute** (`SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_HOURS`); password
+11. **Sessions**: **10 min idle** (a browser refresh keeps the session via a short-lived cookie), **8 h absolute** (`SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_HOURS`); password
     change/reset revokes all sessions. Login throttling: 5 failures / 15 min per account, 100 globally.
 12. **No admin credentials in configuration** – the first admin is created with `scripts.bootstrap_admin`
     (interactive `getpass`); lost admin → `--recover`.

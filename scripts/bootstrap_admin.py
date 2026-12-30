@@ -5,6 +5,7 @@ Create the FIRST administrator, or recover access to an existing one — private
     $env:MIGRATION_DATABASE_URL = "<Neon DIRECT DSN>"
     .\.venv\Scripts\python -m scripts.bootstrap_admin --username fatma --full-name "Fatma Ali"
     .\.venv\Scripts\python -m scripts.bootstrap_admin --recover fatma
+    .\.venv\Scripts\python -m scripts.bootstrap_admin --add-admin --username batota --full-name "Batota"
     # POSIX
     MIGRATION_DATABASE_URL=... python -m scripts.bootstrap_admin --username fatma --full-name "Fatma Ali"
 
@@ -14,6 +15,8 @@ because those leak into shell history, process listings and CI logs.
 
 * Normal mode refuses when ANY active admin already exists (an attacker with app access cannot use it to
   add admins, and an operator cannot create a second admin by accident — use the app for that).
+* ``--add-admin`` creates an ADDITIONAL active admin (owner decision 2026-12-31). Like ``--recover`` it needs
+  the private owner DSN, so it grants nothing beyond what that DSN already allows; it is audited.
 * ``--recover USERNAME`` resets that admin's password, re-activates the account if it was deactivated,
   clears its login throttle and revokes all its sessions. It is the documented recovery path for a lost
   admin password and for databases restored from a backup (restored accounts have no usable password).
@@ -57,8 +60,8 @@ def active_admin_exists() -> bool:
         u.c.role == "admin", u.c.is_active.is_(True))).scalar_one(), label="bootstrap.check"))
 
 
-def create_first_admin(username: str, full_name: str, password: str) -> int:
-    """Insert the first active admin (refuses if one exists). Returns the new user id."""
+def create_first_admin(username: str, full_name: str, password: str, *, additional: bool = False) -> int:
+    """Insert the first active admin (refuses if one exists unless ``additional``). Returns the new user id."""
     from app import models as m
     from app.auth import hash_password, normalize_username
     from app.tx import write
@@ -75,24 +78,26 @@ def create_first_admin(username: str, full_name: str, password: str) -> int:
         return conn.execute(select(func.count()).select_from(u)
                             .where(u.c.role == "admin", u.c.is_active.is_(True))).scalar_one()
 
-    if active_admin_exists():
-        raise BootstrapError("an active admin already exists; use --recover USERNAME or the app")
+    if not additional and active_admin_exists():
+        raise BootstrapError("an active admin already exists; use --add-admin, --recover USERNAME or the app")
     _policy(password, username, full_name)
     hashed = hash_password(password)
 
     def work(tx) -> int:
-        if active_admins(tx.conn):
-            raise BootstrapError("an active admin already exists; use --recover USERNAME or the app")
+        if not additional and active_admins(tx.conn):
+            raise BootstrapError("an active admin already exists; use --add-admin, --recover USERNAME or the app")
         if tx.conn.execute(select(u.c.id).where(u.c.username == username)).first():
             raise BootstrapError("username already taken")
         uid = tx.conn.execute(insert(u).values(
             username=username, full_name=full_name, role="admin", password_hash=hashed, client_scope="all",
             must_change_password=False, password_changed_at=func.now()).returning(u.c.id)).scalar_one()
-        tx.audit("user.bootstrap_admin", "user", uid, after={"username": username, "role": "admin"},
-                 reason="first admin created via private CLI")
+        action = "user.admin_added_cli" if additional else "user.bootstrap_admin"
+        tx.audit(action, "user", uid, after={"username": username, "role": "admin"},
+                 reason="additional admin created via private CLI" if additional
+                 else "first admin created via private CLI")
         return uid
 
-    return write(None, "user.bootstrap_admin", work)
+    return write(None, "user.admin_added_cli" if additional else "user.bootstrap_admin", work)
 
 
 def recover_admin(username: str, password: str) -> int:
@@ -143,6 +148,7 @@ def main(argv: list[str] | None = None, *, prompt: Callable[[str], str] = getpas
     parser.add_argument("--username", help="first admin username (lower-case a-z 0-9 . _ -)")
     parser.add_argument("--full-name", help="display name of the first admin")
     parser.add_argument("--recover", metavar="USERNAME", help="reset this admin's password and revoke sessions")
+    parser.add_argument("--add-admin", action="store_true", help="create an additional admin (others may exist)")
     args = parser.parse_args(argv)
     from app.backup import use_cli_database
 
@@ -155,11 +161,12 @@ def main(argv: list[str] | None = None, *, prompt: Callable[[str], str] = getpas
         else:
             if not args.username or not args.full_name:
                 parser.error("--username and --full-name are required (or use --recover USERNAME)")
-            if active_admin_exists():
-                raise BootstrapError("an active admin already exists; use --recover USERNAME or the app")
+            if not args.add_admin and active_admin_exists():
+                raise BootstrapError("an active admin already exists; use --add-admin, --recover USERNAME or the app")
             password = _prompt_password(prompt)
-            uid = create_first_admin(args.username, args.full_name, password)
-            print(f"first admin created (user id {uid}). Sign in to the app with it.")
+            uid = create_first_admin(args.username, args.full_name, password, additional=args.add_admin)
+            kind = "additional admin" if args.add_admin else "first admin"
+            print(f"{kind} created (user id {uid}). Sign in to the app with it.")
     except BootstrapError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2

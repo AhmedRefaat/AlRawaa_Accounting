@@ -261,6 +261,18 @@ def test_bootstrap_admin_create_refuse_and_recover(pg, company_id, capsys):
     assert row.is_active and auth.verify_password(row.password_hash, "Brand-New-Secret-77") and live == 0
     assert acts == ["user.bootstrap_admin", "user.admin_recovered"]
 
+    # --add-admin creates an additional admin while others exist; the password policy still applies
+    assert boot.main(["--add-admin", "--username", "Batota", "--full-name", "Batota"],
+                     prompt=lambda _: "Fatma_Batota@8595#1") == 2          # contains the username
+    assert boot.main(["--add-admin", "--username", "Batota", "--full-name", "Batota"],
+                     prompt=lambda _: "Green-Ledger@8595#1") == 0
+    with pg.connect() as c:
+        added = c.execute(select(m.users).where(m.users.c.username == "batota")).one()
+        last = c.execute(text("SELECT action FROM audit_events ORDER BY seq DESC LIMIT 1")).scalar()
+    assert added.role == "admin" and added.is_active and last == "user.admin_added_cli"
+    assert boot.main(["--add-admin", "--username", "batota", "--full-name", "Batota"],
+                     prompt=lambda _: "Green-Ledger@8595#1") == 2          # username already taken
+
 
 # ------------------------------------------------------------------------------------------- seed guard
 def test_seed_demo_refuses_production(pg, monkeypatch):

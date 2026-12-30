@@ -70,7 +70,7 @@ with c.cursor() as cur:
         cur.execute(sql); print(f'  {label:42} {cur.fetchone()[0]:,}')
 c.close()
 "@
-    & $Python -c $code
+    $code | & $Python -
 
     Write-Step "Verifying the audit chain"
     & $Python -m scripts.verify_audit

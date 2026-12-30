@@ -65,7 +65,8 @@ try:
 except Exception as e:
     print('connection failed:', type(e).__name__, str(e).splitlines()[0] if str(e) else '', file=sys.stderr); sys.exit(1)
 "@
-    & $Python -c $code
+    # Code goes through stdin: Windows PowerShell 5.1 mangles quotes in multi-line "-c" arguments.
+    $code | & $Python -
     if ($LASTEXITCODE -ne 0) { Fail "Cannot reach Neon. Turn the VPN off, check the connection string and try again." }
 }
 

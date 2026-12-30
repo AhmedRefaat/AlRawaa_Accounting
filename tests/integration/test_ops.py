@@ -397,3 +397,74 @@ def test_import_apply_refuses_production_and_changed_file(pg, admin, tmp_path, m
     xlsx.write_bytes(xlsx.read_bytes() + b"\0")
     with pytest.raises(iw.ImportError_, match="sha256"):
         iw.apply_batch(xlsx, out["batch_id"], "admin1")
+
+
+def _owner_layout_workbook(path):
+    """Synthetic workbook in the owner's real layout: control totals above the header, pre-numbered empty
+    client rows, agreement terms on the services sheet (hidden sheet only confirms), workbook row keys."""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "العملاء"
+    ws.append(["كشف العملاء"])
+    ws.append(["رقم الملف", "اسم العميل", "الموبايل", "القطعة / الموقع"])
+    ws.append([3001, "عميل تجريبي", "100000001", "قطعة ٢٧٤ - المجاورة الأولى"])
+    ws.append([3002, None, None, None])                                   # pre-numbered placeholder
+    s = wb.create_sheet("خدمات العملاء")
+    s.append(["رقم الملف", "نوع الشغل", "تاريخ اتفاق الشغل", "الاتفاق الثابت", "نسبة الإشراف"])
+    s.append([3001, "ترخيص بناء", date(2026, 3, 1), 40000, None])
+    s.append([3001, "تنفيذ", None, None, 0.07])                           # no agreement date -> rejected
+    a = wb.create_sheet("اتفاقات الشغل")
+    a.sheet_state = "hidden"
+    a.append(["رقم الملف", "نوع الشغل", "تاريخ اتفاق الشغل", "الاتفاق الثابت", "نسبة الإشراف"])
+    a.append([3001, "ترخيص بناء", date(2026, 3, 1), 40000, None])         # same terms -> confirmation only
+    a.append([3002, "ترخيص بناء", None, None, None])                      # template row -> placeholder
+    r = wb.create_sheet("دفعات العملاء")
+    r.append(["إجمالي المستلم", 20000])
+    r.append([])
+    r.append(["رقم الملف", "نوع الشغل", "التاريخ", "المبلغ المستلم", "طريقة الاستلام", "الدفعة تخص",
+              "مفتاح التفاصيل"])
+    r.append([3001, "ترخيص بناء", date(2026, 3, 2), 10000, "إنستاباي", "أتعابنا", "3001-1"])
+    r.append([3001, "ترخيص بناء", date(2026, 3, 2), 10000, "إنستاباي", "أتعابنا", "3001-2"])   # same content
+    e = wb.create_sheet("المصاريف اليومية")
+    e.append(["إجمالي المدفوع", 6500])
+    e.append([])
+    e.append(["رقم الملف", "نوع الشغل", "البند", "التاريخ", "المبلغ", "المصروف على", "طريقة الدفع",
+              "تفاصيل المصروف والقطعة", "اسم الموظف", "مفتاح التفاصيل"])
+    e.append([3001, "ترخيص بناء", "مصروفات أخرى", date(2026, 3, 3), 1500, "من أتعابنا", "نقدي",
+              "تصوير مستندات", "موظف أ", "3001-1"])
+    e.append([None, "خاص بالشركة", "مواصلات", date(2026, 3, 4), 2000, "مصروف عام", "نقدي", None, None, None])
+    e.append([3001, "محتاج تحديد", "مصروفات أخرى", date(2026, 3, 5), 3000, "على العميل", "نقدي",
+              None, None, "3001-2"])
+    e.append([None, None, None, None, None, None, None, None, None, None])  # formatted blank row
+    wb.save(path)
+
+
+def test_import_owner_layout(pg, admin, company_id, tmp_path, monkeypatch):
+    from scripts import import_workbook as iw
+
+    monkeypatch.setenv("APP_ENV", "staging")
+    xlsx = tmp_path / "owner.xlsx"
+    _owner_layout_workbook(xlsx)
+    out = iw.dry_run(xlsx, actor_username="admin1", report_dir=tmp_path)
+    codes = {(d.code, d.sheet) for d in out["discrepancies"]}
+    rows = out["summary"]["rows"]
+    assert ("service_not_chosen", "المصاريف اليومية") in codes
+    assert ("possible_duplicate_entry", "دفعات العملاء") in codes
+    assert ("agreement_confirmed_by_other_sheet", "اتفاقات الشغل") in codes
+    assert not any(c == "sheet_total_mismatch" for c, _ in codes)        # 20000 and 6500 match the rows
+    assert rows["clients"] == {"ok": 1, "skipped": 1}
+    assert rows["receipts"] == {"ok": 2}
+
+    iw.apply_batch(xlsx, out["batch_id"], "admin1", report_dir=tmp_path)
+    with pg.connect() as c:
+        cl = c.execute(text("SELECT plot_number, location FROM clients WHERE file_number=3001")).one()
+        exp = {(r.kind, r.funding, int(r.amount_pt), r.notes) for r in c.execute(text(
+            "SELECT cl.kind, x.funding, x.amount_pt, x.notes FROM expenses x JOIN clients cl ON cl.id=x.client_id"))}
+        rec = c.execute(text("SELECT count(*), sum(total_pt), min(method) FROM receipt_headers")).one()
+        agr = c.execute(text("SELECT count(*), max(fixed_fee_pt) FROM agreement_versions")).one()
+    assert cl.plot_number == "274" and cl.location == "قطعة ٢٧٤ - المجاورة الأولى"
+    assert ("client", "fees", 150_000, "تصوير مستندات | اسم الموظف: موظف أ") in exp
+    assert ("company", "company", 200_000) in {e[:3] for e in exp} and len(exp) == 2
+    assert tuple(rec) == (2, 2_000_000, "bank_transfer") and tuple(agr) == (1, 4_000_000)

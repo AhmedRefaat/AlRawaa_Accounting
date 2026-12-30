@@ -99,6 +99,26 @@ service tabs, account panels, modal entry dialogs) — without its demo banner a
   trigram indexes (`pg_trgm`, available on Neon; skipped with a warning if the extension cannot be created).
   Run `alembic upgrade head` on Neon before deploying this version.
 
+## Importing the company workbook (one-off, private)
+
+The importer is mapped to the owner's real workbook (`حسابات الشركة - خاص بالإدارة.xlsx`). Migration `0006` adds the
+workbook's expense items (excavation-permit fees, road occupancy, debris contract, gratuities, …). Rehearse on a
+local DB or a Neon branch first; the workbook and the reports in `data/` are git-ignored and must never be committed.
+
+```powershell
+$f = (Get-ChildItem Docs\*.xlsx)[0].FullName           # Arabic file names are safest passed this way
+$env:DATABASE_URL = "<direct Neon URL or local URL>"
+.\.venv\Scripts\python -m scripts.import_workbook $f --inventory
+.\.venv\Scripts\python -m scripts.import_workbook $f --dry-run --actor admin --report-dir data\import
+# review data\import\batch_N_discrepancies.csv and batch_N_reconciliation.csv, fix the workbook, dry-run again
+.\.venv\Scripts\python -m scripts.import_workbook $f --apply N --approved-by admin --allow-production
+```
+
+What is imported: clients, services, agreements (as **drafts** to approve in the app), client payments and daily
+expenses. Pre-numbered empty rows are skipped; rows without a date, a file number or a chosen service
+(`محتاج تحديد`) are rejected and listed so they can be fixed in the workbook or entered in the app. Execution
+estimates/settlements (`مقايسات التنفيذ`, `تصفية التنفيذ`) are entered in the app; report sheets are only compared.
+
 ## App logo (admin only)
 
 Hover the logo at the top of the sidebar → a 📌 appears (always visible on touch screens) → choose a PNG, JPG,
@@ -119,7 +139,7 @@ app/ui/                     pages (dashboard, clients, search, projects, receipt
 app/locales/                ar*.json / en*.json   (key parity is tested)
 app/styles/                 daftar.css, rtl.css, ltr.css
 alembic/versions/           0001 schema, 0002 triggers/invariants/seed, 0003 projects/notes,
-                            0004 company expenses, 0005 project codes + search
+                            0004 company expenses, 0005 project codes + search, 0006 workbook expense items
 scripts/                    bootstrap_admin, seed_demo, import_workbook, backup_db, restore_db, verify_audit
 tests/unit, integration, e2e
 Docs/                       RUNBOOK, PERMISSIONS, ASSUMPTIONS, DEPLOY_CHECKLIST, reconciliation_template.csv,

@@ -44,9 +44,17 @@ configuration or small code change unless marked *schema*.
 
 ## Migration from the workbook
 
-16. The owner's workbook was **not available** while building the importer; `scripts/import_workbook.py` maps the
-    sheet structure described in the specification (§6) through a documented CONFIG section. Every unknown
-    header, category, service or label is **flagged, never guessed**; run `--inventory` first and adjust CONFIG.
+16. `scripts/import_workbook.py` is mapped to the owner's real workbook (inventoried 2026-12-30) through its
+    documented CONFIG section. Every unknown header, category, service or label is **flagged, never guessed**.
+    Mappings that need owner confirmation:
+    * `إنستاباي` (InstaPay) is recorded as **bank transfer**.
+    * `مصروف عام` rows without a file number are **company overhead** (reserved account 1000).
+    * Agreements come from `خدمات العملاء`; the hidden `اتفاقات الشغل` only confirms them (any difference is
+      rejected). Execution supervision basis defaults to **paid** (warning `basis_defaulted_paid`).
+    * `مصروفات أخرى` → "Other"; new items (excavation fees, road occupancy, debris contract, QNB/army receipts,
+      gratuities) were added by migration 0006; some are marked for review.
+    * Mobile numbers and names/notes are kept exactly as written; the plot number is read from "قطعة N".
+    * Two identical payments with different workbook keys stay two payments (warning `possible_duplicate_entry`).
 17. Imported agreements arrive as **drafts** for the admin to approve; estimate/settlement sheets are entered
     manually; report/summary sheets are used only for reconciliation, never imported as transactions.
 18. Reconciliation sign-off per client/service (`Docs/reconciliation_template.csv`) is required before go-live.

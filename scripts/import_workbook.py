@@ -60,8 +60,8 @@ from pathlib import Path
 from typing import Any
 
 # =====================================================================================================  CONFIG
-# Column mapping per sheet. The real workbook is not available to the developers, so header texts below are
-# the EXPECTED Arabic headings — confirm them with ``--inventory`` and adjust (or pass ``--mapping``).
+# Column mapping per sheet. Header spellings include the owner's real workbook (confirmed with ``--inventory``
+# on 2026-12-30) plus earlier expected spellings; adjust here or pass ``--mapping`` if the workbook changes.
 # Each field lists accepted header spellings (matched after whitespace/tatweel normalization, case-insensitive).
 # ``kind`` decides the handling: clients | services | agreements | receipts | expenses (imported),
 # ``manual`` (inventoried, listed for manual entry), ``report`` (comparison report — never imported), ``skip``.
@@ -72,31 +72,45 @@ SHEETS: dict[str, dict[str, Any]] = {
         "mobile": ["الموبايل", "رقم الموبايل", "التليفون", "رقم التليفون"],
         "plot_number": ["رقم القطعة", "القطعة"],
         "location": ["الموقع", "العنوان", "المنطقة"],
+        # One combined cell ("قطعة ٢٧٤ - المجاورة الأولى - الحي العاشر"): the full text is kept as the location
+        # and the number after "قطعة" becomes the plot number (searchable). Nothing else is rewritten.
+        "plot_location": ["القطعة / الموقع", "القطعة/الموقع"],
     }},
-    "خدمات العملاء": {"kind": "services", "required": ["file_number", "service"], "columns": {
+    # One row per agreed service. When the row also carries agreement terms (fixed fee or supervision rate) an
+    # agreement row is staged from it too ("emit_agreements"); a later sheet with the same terms only confirms it.
+    "خدمات العملاء": {"kind": "services", "required": ["file_number", "service"], "emit_agreements": True,
+                       "columns": {
         "file_number": ["رقم الملف", "كود العميل", "الكود"],
-        "service": ["الخدمة", "نوع الخدمة"],
-        "opened_on": ["تاريخ البدء", "تاريخ الخدمة", "التاريخ"],
+        "service": ["الخدمة", "نوع الخدمة", "نوع الشغل"],
+        "opened_on": ["تاريخ البدء", "تاريخ الخدمة", "التاريخ", "تاريخ اتفاق الشغل"],
         "agreed_fee": ["الأتعاب المتفق عليها", "قيمة الاتفاق", "الأتعاب"],
+        "agreement_date": ["تاريخ اتفاق الشغل"],
+        "fixed_fee": ["الاتفاق الثابت"],
+        "rate_percent": ["نسبة الإشراف"],
+        "prior_basis": ["أساس نسبة سابق"],
     }},
     # Hidden sheet. When both sheets give terms for the same file/service and they differ, the agreement is
     # rejected and reported (precedence must be confirmed by the owner, never chosen by the tool).
     "اتفاقات الشغل": {"kind": "agreements", "required": ["file_number", "service", "agreement_date"], "columns": {
         "file_number": ["رقم الملف", "كود العميل", "الكود"],
-        "service": ["الخدمة", "نوع الخدمة"],
-        "agreement_date": ["تاريخ الاتفاق", "التاريخ"],
-        "fixed_fee": ["الأتعاب المتفق عليها", "قيمة الاتفاق", "الأتعاب"],
+        "service": ["الخدمة", "نوع الخدمة", "نوع الشغل"],
+        "agreement_date": ["تاريخ الاتفاق", "التاريخ", "تاريخ اتفاق الشغل"],
+        "fixed_fee": ["الأتعاب المتفق عليها", "قيمة الاتفاق", "الأتعاب", "الاتفاق الثابت"],
         "rate_percent": ["نسبة الإشراف", "النسبة", "نسبة الإشراف %"],
         "basis": ["أساس الإشراف", "أساس النسبة"],
+        "prior_basis": ["أساس نسبة سابق"],
     }},
     "دفعات العملاء": {"kind": "receipts", "required": ["file_number", "service", "date", "amount", "method",
                                                        "purpose"], "total_field": "amount", "columns": {
         "file_number": ["رقم الملف", "كود العميل", "الكود"],
-        "service": ["الخدمة", "نوع الخدمة"],
+        "service": ["الخدمة", "نوع الخدمة", "نوع الشغل"],
         "date": ["التاريخ", "تاريخ الدفع", "تاريخ الاستلام"],
-        "amount": ["المبلغ", "القيمة"],
-        "method": ["طريقة الدفع", "الطريقة"],
-        "purpose": ["الغرض", "البند", "نوع الدفعة"],
+        "amount": ["المبلغ", "القيمة", "المبلغ المستلم"],
+        "method": ["طريقة الدفع", "الطريقة", "طريقة الاستلام"],
+        "purpose": ["الغرض", "البند", "نوع الدفعة", "الدفعة تخص"],
+        "stage": ["مرحلة التنفيذ"],                     # kept in the notes (no ledger meaning of its own)
+        # The workbook's own row key ("1026-4"): two identical payments on one day stay two payments.
+        "source_key": ["مفتاح التفاصيل"],
         "receipt_no": ["رقم الإيصال", "رقم الايصال"],
         "receipt_total": ["إجمالي الإيصال", "اجمالي الايصال"],
         "reference": ["المرجع", "رقم التحويل"],
@@ -105,15 +119,19 @@ SHEETS: dict[str, dict[str, Any]] = {
     "المصاريف اليومية": {"kind": "expenses", "required": ["file_number", "service", "category", "date", "amount",
                                                           "method"], "total_field": "amount", "columns": {
         "file_number": ["رقم الملف", "كود العميل", "الكود"],
-        "service": ["الخدمة", "نوع الخدمة"],
+        "service": ["الخدمة", "نوع الخدمة", "نوع الشغل"],
         "category": ["البند", "بند المصروف", "نوع المصروف"],
         "date": ["التاريخ", "تاريخ الصرف"],
         "amount": ["المبلغ", "القيمة"],
-        "funding": ["على حساب", "التحميل", "يتحمله"],
+        "funding": ["على حساب", "التحميل", "يتحمله", "المصروف على"],
         "method": ["طريقة الدفع", "الطريقة"],
-        "payee": ["المستفيد", "اسم المستفيد"],
+        "payee": ["المستفيد", "اسم المستفيد", "المستلم"],
         "eligible": ["يدخل في الإشراف", "خاضع للنسبة"],
         "notes": ["ملاحظات", "البيان"],
+        # Kept in the expense notes, unchanged (the app records the posting user separately).
+        "details": ["تفاصيل المصروف والقطعة", "تفاصيل المصروف"],
+        "employee": ["اسم الموظف"],
+        "source_key": ["مفتاح التفاصيل"],
     }},
     "مقايسات التنفيذ": {"kind": "manual"},
     "قوالب المقايسات": {"kind": "manual"},
@@ -129,18 +147,34 @@ SHEETS: dict[str, dict[str, Any]] = {
 METHOD_LABELS = {"نقدي": "cash", "نقدا": "cash", "كاش": "cash", "cash": "cash",
                  "تحويل بنكي": "bank_transfer", "تحويل": "bank_transfer", "bank transfer": "bank_transfer",
                  "بطاقة": "card", "فيزا": "card", "بطاقة بنكية": "card", "card": "card",
-                 "محفظة": "ewallet", "محفظة إلكترونية": "ewallet", "فودافون كاش": "ewallet", "ewallet": "ewallet"}
-PURPOSE_LABELS = {"أتعاب": "fees", "اتعاب": "fees", "fees": "fees",
+                 "محفظة": "ewallet", "محفظة إلكترونية": "ewallet", "فودافون كاش": "ewallet", "ewallet": "ewallet",
+                 # InstaPay is an instant bank-to-bank transfer (assumption documented in Docs/ASSUMPTIONS.md).
+                 "إنستاباي": "bank_transfer", "انستاباي": "bank_transfer", "instapay": "bank_transfer"}
+PURPOSE_LABELS = {"أتعاب": "fees", "اتعاب": "fees", "أتعابنا": "fees", "اتعابنا": "fees", "fees": "fees",
                   "مصاريف": "pass_through", "مصاريف العميل": "pass_through", "pass_through": "pass_through",
                   "تنفيذ": "execution", "دفعة تنفيذ": "execution", "execution": "execution"}
 FUNDING_LABELS = {"العميل": "client", "على العميل": "client", "client": "client",
-                  "الأتعاب": "fees", "الاتعاب": "fees", "من الأتعاب": "fees", "fees": "fees"}
+                  "الأتعاب": "fees", "الاتعاب": "fees", "من الأتعاب": "fees", "من أتعابنا": "fees",
+                  "من اتعابنا": "fees", "fees": "fees",
+                  # General company expense: rows WITHOUT a file number go to the reserved company account.
+                  "مصروف عام": "company", "مصروفات عامة": "company", "company": "company"}
 BASIS_LABELS = {"المدفوع": "paid", "paid": "paid", "المعتمد": "approved", "approved": "approved"}
 YES_LABELS = {"نعم", "yes", "y", "1", "true", "✓"}
 NO_LABELS = {"لا", "no", "n", "0", "false", ""}
 # Owner-approved aliases: {"service_type_code": {"workbook label": "category code"}} / {"label": "service code"}
-CATEGORY_ALIASES: dict[str, dict[str, str]] = {}
-SERVICE_ALIASES: dict[str, str] = {"مقايسة المياه": "water_estimate", "غرف سطح": "roof_rooms"}
+_OTHER_ALIAS = {"مصروفات أخرى": "other", "مصاريف أخرى": "other"}
+CATEGORY_ALIASES: dict[str, dict[str, str]] = {
+    "building_permits": dict(_OTHER_ALIAS), "excavation_permit": dict(_OTHER_ALIAS), "design": dict(_OTHER_ALIAS),
+    "execution": dict(_OTHER_ALIAS), "water_estimate": dict(_OTHER_ALIAS), "other_requests": dict(_OTHER_ALIAS),
+    "roof_rooms": {**_OTHER_ALIAS, "طلب الموافقة على غرف السطح": "roof_approval_request"},
+    "company": {**_OTHER_ALIAS, "أدوات مكتبية": "office_supplies", "مواصلات": "transportation"},
+}
+SERVICE_ALIASES: dict[str, str] = {"مقايسة المياه": "water_estimate", "غرف سطح": "roof_rooms",
+                                   "ترخيص بناء": "building_permits", "تراخيص بناء": "building_permits"}
+# Workbook placeholder meaning "service not chosen yet": reported so the owner assigns it, never guessed.
+UNASSIGNED_SERVICE_LABELS = {"محتاج تحديد"}
+# Control totals written ABOVE the header row ("إجمالي المدفوع  907,728.33"): compared with the sum of the rows.
+CONTROL_TOTAL_LABELS = {"إجمالي المدفوع", "إجمالي المستلم", "اجمالي المدفوع", "اجمالي المستلم"}
 COMPANY_FILE_NUMBERS = {1000}          # rows under these files are company overhead (approved mapping)
 TOTAL_ROW_LABELS = {"الإجمالي", "الاجمالي", "إجمالي", "اجمالي", "المجموع", "total"}
 DATE_FORMATS = ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y")   # Egyptian day-first; never month-first
@@ -228,6 +262,9 @@ def _amount(value: Any) -> int:
 
     if isinstance(value, float):
         value = Decimal(repr(value))
+        rounded = value.quantize(Decimal("0.01"))
+        if value != rounded and abs(value - rounded) < Decimal("0.000001"):
+            value = rounded                                   # binary floating-point artefact, not a real 3rd decimal
     elif not isinstance(value, (int, Decimal)) or isinstance(value, bool):
         value = _clean(value)
     return parse_amount(value)
@@ -375,10 +412,16 @@ def _read_sheet(ws, conf: dict, out: list[Staged], disc: list[Discrepancy]) -> N
     total_field = conf.get("total_field")
     sheet_total: int | None = None
     sheet_sum = 0
+    if total_field:
+        sheet_total = _control_total(rows[:hdr], ws.title, disc)
     for offset, row in enumerate(rows[hdr + 1:], start=hdr + 2):
         values = {f: (row[c] if c < len(row) else None) for f, c in cols.items()}
         if not any(_clean(v) for v in values.values()):
             continue                                                   # formatted blank row
+        if _is_placeholder(conf["kind"], values):
+            # Pre-numbered row with only formula/look-up cells filled (no name / no date and amount): not data.
+            out.append(Staged(ws.title, offset, conf["kind"], status="skipped", message="empty_placeholder"))
+            continue
         first = next((_norm(c) for c in row if _clean(c)), "")
         if first in {_norm(x) for x in TOTAL_ROW_LABELS}:
             if total_field:
@@ -389,6 +432,8 @@ def _read_sheet(ws, conf: dict, out: list[Staged], disc: list[Discrepancy]) -> N
             continue
         st = Staged(ws.title, offset, conf["kind"], data=values)
         out.append(st)
+        if conf.get("emit_agreements") and (_clean(values.get("fixed_fee")) or _clean(values.get("rate_percent"))):
+            out.append(Staged(ws.title, offset, "agreements", data=dict(values)))
         if total_field:
             try:
                 sheet_sum += _amount(values.get(total_field))
@@ -397,6 +442,46 @@ def _read_sheet(ws, conf: dict, out: list[Staged], disc: list[Discrepancy]) -> N
     if sheet_total is not None and sheet_total != sheet_sum:
         disc.append(Discrepancy("error", "sheet_total_mismatch", ws.title, 0,
                                 detail=f"sheet_total={sheet_total / 100:.2f} rows_sum={sheet_sum / 100:.2f}"))
+
+
+def _control_total(above_header: list[tuple], sheet: str, disc: list[Discrepancy]) -> int | None:
+    """Value next to a ``CONTROL_TOTAL_LABELS`` cell above the header (``None`` when the sheet has none)."""
+    labels = {_norm(x) for x in CONTROL_TOTAL_LABELS}
+    for r_idx, row in enumerate(above_header, start=1):
+        for c_idx, cell in enumerate(row):
+            if _norm(cell) in labels:
+                value = next((v for v in row[c_idx + 1:] if _clean(v)), None)
+                try:
+                    return _amount(value)
+                except Exception:  # noqa: BLE001
+                    disc.append(Discrepancy("warning", "total_row_unreadable", sheet, r_idx))
+                    return None
+    return None
+
+
+def _is_placeholder(kind: str, values: dict) -> bool:
+    if kind == "clients":
+        return not _clean(values.get("name"))
+    if kind == "services":
+        return not _clean(values.get("service"))
+    if kind in ("receipts", "expenses"):
+        return not _clean(values.get("date")) and not _clean(values.get("amount"))
+    if kind == "agreements":
+        return not _clean(values.get("fixed_fee")) and not _clean(values.get("rate_percent"))
+    return False
+
+
+def _join_notes(*parts: tuple[str, Any]) -> str:
+    """Join non-empty note parts; ``(label, value)`` pairs keep a label so nothing is ambiguous later."""
+    out = []
+    for label, value in parts:
+        text = _clean(value)
+        if text:
+            out.append(f"{label}: {text}" if label else text)
+    return " | ".join(out)
+
+
+_PLOT_RE = re.compile(r"^\s*قطعة\s*(?:رقم\s*)?([0-9\u0660-\u0669\u06F0-\u06F9]+)")
 
 
 def _reject(st: Staged, disc: list[Discrepancy], code: str, severity: str = "error", detail: str = "") -> None:
@@ -411,6 +496,7 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
     batch_services: set[tuple[int, str]] = set()
     seen: dict[str, Staged] = {}
     seen_keys: dict[tuple, Staged] = {}
+    seen_content: dict[str, Staged] = {}
     service_fee: dict[tuple[int, str], int] = {}
 
     def warn(st: Staged, code: str, detail: str = "") -> None:
@@ -424,6 +510,9 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
         for st in (r for r in rows if r.kind == kind and r.status == "ok"):
             raw = st.data
             fn = _int(raw.get("file_number"))
+            if fn is None and kind == "expenses" and not _clean(raw.get("file_number")) and \
+                    _label(raw.get("funding"), FUNDING_LABELS) == "company":
+                fn = min(COMPANY_FILE_NUMBERS)                 # general expense without a file → company account
             if fn is None or fn <= 0:
                 _reject(st, disc, "bad_file_number")
                 continue
@@ -439,9 +528,17 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                 mobile = raw.get("mobile")
                 if isinstance(mobile, (int, float)):
                     warn(st, "mobile_numeric_cell", "leading zero may be lost; verify")
+                plot, location = _clean(raw.get("plot_number")), _clean(raw.get("location"))
+                combined = _clean(raw.get("plot_location"))
+                if combined:
+                    from app.money import normalize_digits
+
+                    location = location or combined
+                    match = _PLOT_RE.match(combined)
+                    if not plot and match:
+                        plot = normalize_digits(match.group(1))
                 data.update(name=name, mobile=_clean(mobile if not isinstance(mobile, float) else int(mobile))[:40],
-                            plot_number=_clean(raw.get("plot_number"))[:60],
-                            location=_clean(raw.get("location"))[:200])
+                            plot_number=plot[:60], location=location[:200])
                 st.target_table = "clients"
                 existing = ref.clients.get(fn)
                 if existing:
@@ -456,7 +553,8 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                 if fn in COMPANY_FILE_NUMBERS and kind == "expenses":
                     code = "company"
                 if code is None:
-                    _reject(st, disc, "unknown_service")
+                    unassigned = _norm(raw.get("service")) in {_norm(x) for x in UNASSIGNED_SERVICE_LABELS}
+                    _reject(st, disc, "service_not_chosen" if unassigned else "unknown_service")
                     continue
                 data["service"] = code
                 if code == "company" and (kind != "expenses" or fn not in COMPANY_FILE_NUMBERS):
@@ -484,6 +582,9 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                         st.message = "exists_linked"
                     batch_services.add((fn, code))
                 elif kind == "agreements":
+                    if not _clean(raw.get("fixed_fee")) and not _clean(raw.get("rate_percent")):
+                        st.status, st.message = "skipped", "no_agreement_terms"     # empty template row
+                        continue
                     if not service_known(fn, code):
                         _reject(st, disc, "service_not_registered")
                         continue
@@ -492,9 +593,14 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                         _reject(st, disc, "bad_date")
                         continue
                     has_fee, has_rate = bool(_clean(raw.get("fixed_fee"))), bool(_clean(raw.get("rate_percent")))
-                    if has_fee == has_rate:
+                    if not has_fee and not has_rate:
+                        st.status, st.message = "skipped", "no_agreement_terms"     # empty template row
+                        continue
+                    if has_fee and has_rate:
                         _reject(st, disc, "agreement_terms_ambiguous")
                         continue
+                    if _clean(raw.get("prior_basis")):
+                        warn(st, "prior_basis_manual", "previous supervision basis: enter it in the app")
                     data["agreement_date"] = ad
                     try:
                         if has_fee:
@@ -548,7 +654,8 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                             _reject(st, disc, "unknown_purpose")
                             continue
                         data.update(purpose=purpose, receipt_no=_clean(raw.get("receipt_no"))[:60],
-                                    reference=_clean(raw.get("reference"))[:120], notes=_clean(raw.get("notes")))
+                                    reference=_clean(raw.get("reference"))[:120],
+                                    notes=_join_notes(("", raw.get("notes")), ("مرحلة التنفيذ", raw.get("stage"))))
                         if _clean(raw.get("receipt_total")):
                             try:
                                 data["receipt_total_pt"] = _amount(raw.get("receipt_total"))
@@ -570,6 +677,9 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                             if funding is None:
                                 _reject(st, disc, "unknown_funding")
                                 continue
+                            if funding == "company":
+                                _reject(st, disc, "company_funding_on_client_file")
+                                continue
                         el_raw = _norm(raw.get("eligible"))
                         if el_raw in YES_LABELS:
                             eligible = True
@@ -584,8 +694,18 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
                         if code == "execution" and funding == "client" and not _clean(raw.get("eligible")):
                             warn(st, "eligibility_unspecified", "imported as not eligible; review")
                         data.update(category_id=cat, funding=funding, supervision_eligible=eligible,
-                                    payee=_clean(raw.get("payee"))[:160], notes=_clean(raw.get("notes")))
+                                    payee=_clean(raw.get("payee"))[:160],
+                                    notes=_join_notes(("", raw.get("details")), ("", raw.get("notes")),
+                                                      ("اسم الموظف", raw.get("employee"))))
                         st.target_table = "expenses"
+            source_key = _clean(raw.get("source_key"))
+            if source_key and kind in ("receipts", "expenses"):
+                content_fp = _fingerprint(kind, data)
+                if content_fp in seen_content:
+                    warn(st, "possible_duplicate_entry", f"same content as row {seen_content[content_fp].row_number}; "
+                                                         "imported as a separate entry, confirm")
+                seen_content.setdefault(content_fp, st)
+                data["source_key"] = source_key
             st.data = data
             fp = _fingerprint(kind, data if kind != "receipts" else {**data, "row_group": st.group or ""})
             if fp in ref.applied:
@@ -599,6 +719,12 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
             # Same content twice, or the same client file / service listed twice with different details.
             key = (kind, fn, data.get("service")) if kind in ("clients", "services") else None
             first = seen.get(fp) or (seen_keys.get(key) if key else None)
+            if first is not None and kind == "agreements" and first.sheet != st.sheet:
+                st.status, st.message = "duplicate", "agreement_confirmed"
+                st.fingerprint = hashlib.sha256(f"{fp}:dup:{st.sheet}:{st.row_number}".encode()).hexdigest()
+                disc.append(Discrepancy("info", "agreement_confirmed_by_other_sheet", st.sheet, st.row_number, fn,
+                                        str(data.get("service", "")), f"same as {first.sheet} row {first.row_number}"))
+                continue
             if first is not None:
                 st.status, st.message = "duplicate", "duplicate_row"
                 st.fingerprint = hashlib.sha256(f"{fp}:dup:{st.sheet}:{st.row_number}".encode()).hexdigest()
@@ -616,6 +742,18 @@ def _validate(rows: list[Staged], ref: _Ref, disc: list[Discrepancy]) -> None:
             other = service_fee.get((st.data["file_number"], st.data["service"]))
             if other is not None and other != st.data["fixed_fee_pt"]:
                 _reject(st, disc, "agreement_conflict", detail="services sheet fee differs from agreements sheet")
+
+    by_key: dict[tuple[int, str], dict[str, set[str]]] = {}
+    for st in rows:
+        if st.kind == "agreements" and st.status in ("ok", "duplicate") and "service" in st.data:
+            fp = _fingerprint("agreements", st.data)
+            by_key.setdefault((st.data["file_number"], st.data["service"]), {}).setdefault(st.sheet, set()).add(fp)
+    for key, sheets in by_key.items():
+        if len(sheets) > 1 and len({frozenset(v) for v in sheets.values()}) > 1:
+            for st in rows:
+                if st.kind == "agreements" and st.status == "ok" and "service" in st.data and \
+                        (st.data["file_number"], st.data["service"]) == key:
+                    _reject(st, disc, "agreement_conflict", detail="the two agreement sheets differ for this service")
 
     # Split receipts: every row of one receipt number must share date/method and add up to the stated total.
     groups: dict[str, list[Staged]] = {}

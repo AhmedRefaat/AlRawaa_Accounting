@@ -53,6 +53,16 @@ CATEGORIES: dict[str, list[tuple[str, str, str, bool]]] = {
         ("excavation_request", "طلب تصريح حفر", "Excavation permit request", False),
         ("excavation_fees", "رسوم تصريح حفر", "Excavation permit fees", False),
         ("gratuities", "إكراميات", "Gratuities", True),
+        # Owner's workbook items (migration 0006 adds them to existing databases).
+        ("excavation_insurance_fees", "رسوم تأمين الحفر", "Excavation insurance fees", False),
+        ("road_occupancy_fees", "رسوم إشغال طريق", "Road occupancy fees", False),
+        ("vehicle_pass", "تصريح مرور السيارات", "Vehicle access permit", False),
+        ("start_works_request", "طلب بدء تنفيذ", "Works start request", False),
+        ("permit_application", "طلب ترخيص", "Permit application", False),
+        ("permit_issue_fees", "رسوم إصدار رخصة", "Permit issuance fees", False),
+        ("debris_contract", "عقد إزالة المخلفات", "Debris removal contract", False),
+        ("qnb_receipts", "إيصالات QNB", "QNB receipts", True),
+        ("army_receipts", "إيصالات الجيش", "Armed Forces receipts", True),
         ("other", "أخرى", "Other", False),
     ],
     "design": [
@@ -107,6 +117,7 @@ CATEGORIES: dict[str, list[tuple[str, str, str, bool]]] = {
         ("electricity", "كهرباء", "Electricity", False),
         ("internet", "إنترنت", "Internet", False),
         ("maintenance", "صيانة", "Maintenance", False),
+        ("gratuities", "إكراميات", "Gratuities", True),           # owner's workbook (migration 0006)
         ("other", "أخرى", "Others", False),
     ],
 }

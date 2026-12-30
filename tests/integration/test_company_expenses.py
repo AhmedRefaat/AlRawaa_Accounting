@@ -28,7 +28,8 @@ def _employee(engine, company_id: int) -> Principal:
 def test_owner_category_list_and_admin_added_category(pg, admin, company_id):
     cats = ledger.categories_for(admin, "company")
     assert [c["name_en"] for c in cats] == ["Rent", "Fuel", "Transportation", "Supplies", "Salaries",
-                                            "Electricity", "Internet", "Maintenance", "Others"]
+                                            "Electricity", "Internet", "Maintenance", "Gratuities",
+                                            "Others"]
     new = company.create_category(admin, "  تأمينات ", "Insurance")
     cats = ledger.categories_for(admin, "company")
     assert cats[-1]["id"] == new["category_id"] and cats[-1]["name_ar"] == "تأمينات"

@@ -139,7 +139,8 @@ app/ui/                     pages (dashboard, clients, search, projects, receipt
 app/locales/                ar*.json / en*.json   (key parity is tested)
 app/styles/                 daftar.css, rtl.css, ltr.css
 alembic/versions/           0001 schema, 0002 triggers/invariants/seed, 0003 projects/notes,
-                            0004 company expenses, 0005 project codes + search, 0006 workbook expense items
+                            0004 company expenses, 0005 project codes + search, 0006 workbook expense items,
+                            0007 DB-level timeouts (Neon pooled URLs get no startup options)
 scripts/                    bootstrap_admin, seed_demo, import_workbook, backup_db, restore_db, verify_audit
 tests/unit, integration, e2e
 Docs/                       RUNBOOK, PERMISSIONS, ASSUMPTIONS, DEPLOY_CHECKLIST, reconciliation_template.csv,

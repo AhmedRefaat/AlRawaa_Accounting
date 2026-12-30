@@ -88,3 +88,13 @@ def test_principal_scope_and_overrides():
     assert not p.can_create_clients()
     client = Principal(id=3, username="c1001", full_name="C", role="client", client_id=10)
     assert not client.allows("clients", "read", 10) and client.scope_filter() == frozenset()
+
+
+def test_pooled_neon_url_gets_no_startup_options():
+    from app.db import connect_args_for
+
+    pooled = "postgresql+psycopg2://u:p@ep-x-pooler.c-11.us-east-2.aws.neon.tech/neondb?sslmode=require"
+    direct = pooled.replace("-pooler", "")
+    assert "options" not in connect_args_for(pooled)                 # PgBouncer rejects startup options
+    assert "statement_timeout" in connect_args_for(direct)["options"]
+    assert connect_args_for(pooled)["sslmode"] == "require"

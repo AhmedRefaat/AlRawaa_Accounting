@@ -32,18 +32,37 @@ _lock = threading.Lock()
 TRANSIENT_ERRORS = (OperationalError, DisconnectionError, InterfaceError)
 
 
-def create_db_engine(url: str) -> Engine:
-    """Engine tuned for Neon's pooled endpoint: TLS, keepalives, pre-ping, bounded pool and timeouts."""
+SERVER_TIMEOUTS = "-c statement_timeout=20000 -c idle_in_transaction_session_timeout=30000"
+
+
+def is_pooled_url(url: str) -> bool:
+    """Neon's pooled (PgBouncer) endpoint has ``-pooler`` in the host name."""
+    host = url.split("@", 1)[-1].split("/", 1)[0]
+    return "-pooler" in host
+
+
+def connect_args_for(url: str) -> dict:
+    """psycopg2 connection arguments for ``url``."""
     is_local = any(h in url for h in ("@localhost", "@127.0.0.1", "@[::1]"))
-    connect_args = {
+    args: dict = {
         "connect_timeout": 15,
         "application_name": "daftar",
         "keepalives": 1, "keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 5,
-        # Server-side guard rails; Neon's transaction pooler accepts startup options.
-        "options": "-c statement_timeout=20000 -c idle_in_transaction_session_timeout=30000",
     }
+    # Server-side guard rails as startup options - but Neon's pooler (PgBouncer) rejects startup options
+    # ("unsupported startup parameter in options"); there the same limits come from the database defaults
+    # set by migration 0007 (ALTER DATABASE ... SET statement_timeout / idle_in_transaction_session_timeout).
+    if not is_pooled_url(url):
+        args["options"] = SERVER_TIMEOUTS
     if not is_local:
-        connect_args["sslmode"] = "require"
+        args["sslmode"] = "require"
+    return args
+
+
+def create_db_engine(url: str) -> Engine:
+    """Engine tuned for Neon's pooled endpoint: TLS, keepalives, pre-ping, bounded pool and timeouts."""
+    is_local = any(h in url for h in ("@localhost", "@127.0.0.1", "@[::1]"))
+    connect_args = connect_args_for(url)
     eng = create_engine(
         url,
         hide_parameters=True,      # bound values (hashes, names, amounts) never appear in errors/logs

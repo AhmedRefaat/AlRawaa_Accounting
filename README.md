@@ -105,7 +105,7 @@ Hover the logo at the top of the sidebar → a 📌 appears (always visible on t
 WEBP or GIF up to 5 MB → *Save logo*. The image is re-encoded and downscaled to 256 px with Pillow (SVG is
 refused), stored in the `app_settings` table (so it survives Streamlit Cloud restarts and is part of backups),
 shown on the sidebar and the login page, and audited as `branding.logo_changed`. *Restore default* brings back
-the "د" mark (`branding.logo_reset`). Code: `app/branding.py`.
+the bundled default logo (`assets/logo/default.png`, a 256 px copy of `Designer-4.png`) (`branding.logo_reset`). Code: `app/branding.py`.
 
 ## Project layout
 

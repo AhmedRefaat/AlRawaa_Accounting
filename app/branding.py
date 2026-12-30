@@ -15,8 +15,10 @@ App branding: the company logo shown in the sidebar and on the sign-in page.
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
 import io
+from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import delete, select
@@ -37,6 +39,7 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024        # raw upload limit (before re-encoding
 MAX_PIXELS = 40_000_000                   # decompression-bomb guard
 LOGO_PX = 256                             # stored logo: longest side in pixels (shown at ~43px, sharp on HiDPI)
 ACCEPTED_EXTENSIONS = ("png", "jpg", "jpeg", "webp", "gif")
+DEFAULT_LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "logo" / "default.png"
 
 
 def detect_mime(data: bytes) -> str | None:
@@ -53,7 +56,7 @@ def detect_mime(data: bytes) -> str | None:
 
 
 def get_logo() -> dict | None:
-    """``{"mime", "data" (base64), "sha256"}`` of the custom logo, or ``None`` for the default mark."""
+    """``{"mime", "data" (base64), "sha256"}`` of the custom logo, or ``None`` when none is stored (the bundled default is used)."""
     def work(conn):
         return conn.execute(select(m.app_settings.c.value).where(m.app_settings.c.key == SETTING_KEY)).scalar()
 
@@ -62,6 +65,22 @@ def get_logo() -> dict | None:
             "image/png", "image/jpeg", "image/webp", "image/gif"}:
         return None
     return value
+
+
+@functools.lru_cache(maxsize=1)
+def default_logo() -> dict | None:
+    """The bundled default logo (``assets/logo/default.png``, a 256px copy of ``Designer-4.png``), shown when
+    no custom logo is stored. ``None`` if the file is missing, so the UI falls back to the ``د`` mark."""
+    try:
+        raw = DEFAULT_LOGO_PATH.read_bytes()
+    except OSError:
+        log.warning("branding.default_logo_missing", path=str(DEFAULT_LOGO_PATH))
+        return None
+    if detect_mime(raw) != "image/png":
+        log.warning("branding.default_logo_invalid", path=str(DEFAULT_LOGO_PATH))
+        return None
+    return {"mime": "image/png", "data": base64.b64encode(raw).decode("ascii"),
+            "sha256": hashlib.sha256(raw).hexdigest()}
 
 
 def data_uri(logo: dict | None) -> str | None:
@@ -119,7 +138,7 @@ def set_logo(admin: Principal, data: bytes) -> dict:
 
 
 def reset_logo(admin: Principal) -> None:
-    """Go back to the default ``د`` mark (no-op when no custom logo is stored)."""
+    """Go back to the bundled default logo (no-op when no custom logo is stored)."""
     _require_admin(admin)
 
     def work(tx):
@@ -132,5 +151,6 @@ def reset_logo(admin: Principal) -> None:
     log.info("branding.logo_reset", actor=actor_ref(admin.id))
 
 
-__all__ = ["ACCEPTED_EXTENSIONS", "MAX_UPLOAD_BYTES", "data_uri", "detect_mime", "get_logo", "normalize_image",
+__all__ = ["ACCEPTED_EXTENSIONS", "MAX_UPLOAD_BYTES", "data_uri", "default_logo", "detect_mime", "get_logo",
+           "normalize_image",
            "reset_logo", "set_logo"]

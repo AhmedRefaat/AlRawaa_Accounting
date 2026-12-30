@@ -60,3 +60,9 @@ def test_logo_validation_and_admin_only(pg, admin):
     with pytest.raises(Forbidden):
         branding.reset_logo(emp)
     assert branding.get_logo() is None
+def test_bundled_default_logo_is_a_small_png():
+    """The default logo (Designer-4) ships with the app and is used whenever no custom logo is stored."""
+    logo = branding.default_logo()
+    assert logo and logo["mime"] == "image/png"
+    with Image.open(io.BytesIO(base64.b64decode(logo["data"]))) as img:
+        assert max(img.size) <= branding.LOGO_PX

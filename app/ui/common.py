@@ -301,14 +301,16 @@ def footer() -> None:
 
 
 def brand_html(sub_key: str = "brand_sub") -> str:
-    """Brand block (logo + name). The custom logo comes from the DB (cached per data version); falls back to ``د``."""
+    """Brand block (logo + name). The custom logo comes from the DB (cached per data version); otherwise the
+    bundled default logo, and the ``د`` mark only if that file is missing."""
     from app import branding
 
     try:
-        uri = branding.data_uri(cached("brand_logo", branding.get_logo))
+        logo = cached("brand_logo", branding.get_logo)
     except Exception:  # noqa: BLE001 - a missing logo must never break the shell or the sign-in page
         log.warning("ui.logo_load_failed")
-        uri = None
+        logo = None
+    uri = branding.data_uri(logo or branding.default_logo())
     mark = (f'<b class="brand-mark has-img"><img src="{esc(uri)}" alt=""></b>' if uri
             else '<b class="brand-mark">د</b>')
     return (f'<div class="brand">{mark}<span>{esc(t("brand"))}'

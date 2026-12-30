@@ -46,11 +46,16 @@ def test_rates_quantities_and_rounding():
 
 def test_formatting_ar_en():
     assert fmt_money(123450, "en") == "EGP 1,234.50"
-    assert fmt_money(123450, "ar") == "١٬٢٣٤٫٥٠ ج.م"
+    assert fmt_money(123450, "ar") == "1,234.50 ج.م"
     assert fmt_money(-500, "en") == "EGP -5.00"
-    assert fmt_date(date(2026, 12, 30), "ar") == "٣٠ ديسمبر ٢٠٢٦"
+    assert fmt_date(date(2026, 12, 30), "ar") == "30 ديسمبر 2026"
     assert fmt_date(date(2026, 12, 30), "en") == "30 Dec 2026"
-    assert fmt_rate(750, "en") == "7.5%" and fmt_rate(700, "ar") == "٧٪"
+    assert fmt_rate(750, "en") == "7.5%" and fmt_rate(700, "ar") == "7%"
+
+
+def test_arabic_ui_uses_western_digits_only():
+    arabic_digits = set("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٬٫٪")
+    assert not arabic_digits & set("".join(map(str, i18n.catalog("ar").values())))
 
 
 def test_locales_have_identical_keys():

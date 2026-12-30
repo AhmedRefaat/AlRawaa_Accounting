@@ -16,7 +16,7 @@
  "cx_comment_ph": "اكتب تعليقاً أو متابعة لهذا المصروف…",
  "cx_comment_added": "تمت إضافة التعليق",
  "cx_col_comments": "تعليقات",
- "err_category_name": "اكتب اسم البند (حتى ١٢٠ حرفاً).",
+ "err_category_name": "اكتب اسم البند (حتى 120 حرفاً).",
  "err_category_exists": "يوجد بند بنفس الاسم بالفعل.",
  "ua_ev_category_created": "إضافة بند مصروفات",
  "ua_ev_expense_comment_added": "تعليق على مصروف شركة"

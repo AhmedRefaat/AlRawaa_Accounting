@@ -26,7 +26,7 @@ service tabs, account panels, modal entry dialogs) — without its demo banner a
 | Change log | Append-only, hash-chained audit log of every change; per-client history; integrity check |
 | Review queue | Every change made by a non-admin account is flagged for the admin to review (informational — it does not block or undo the change) |
 | Backups | Admin creates and downloads a backup ZIP from the app; verify a backup; CLI restore |
-| Languages | Full Arabic & English, persisted per user, Arabic & Western digits accepted, EGP + Egyptian dates |
+| Languages | Full Arabic & English, persisted per user, Arabic & Western digits accepted on input, numbers always shown with Western digits (1,234.50), EGP + Egyptian dates |
 | Fun | Users whose name contains "fatma"/"fatama" (any case, Arabic فاطمة too) get balloons on sign-in 🎈 |
 
 ## Where are the account details (employees, admins, clients)?

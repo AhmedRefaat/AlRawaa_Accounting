@@ -7,7 +7,8 @@ Money, quantity, rate and date handling (pure functions, no I/O).
   (``1,5``, ``1.234.5``, ``1,23``) is rejected rather than guessed. Floats are never accepted.
 * Rounding policy (proposed, pending owner sign-off): ROUND_HALF_UP to the piastre at estimate-line
   and supervision-fee level.
-* Display: ``ar`` uses Arabic-Indic digits with ``٬``/``٫`` and ``ج.م``; ``en`` uses ``EGP 1,234.50``.
+* Display: Western digits in both languages (owner decision 2026-12-30): ``ar`` → ``1,234.50 ج.م``,
+  ``en`` → ``EGP 1,234.50``. Arabic digits are still accepted on input.
   Dates are Egyptian day-first; timestamps are shown in Africa/Cairo.
 """
 
@@ -21,7 +22,6 @@ from app.config import CAIRO
 
 MAX_PT = 100_000_000_000          # 1 billion EGP — validated bound for posted amounts
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
-_AR_OUT = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 _GROUPED = re.compile(r"^\d{1,3}(,\d{3})+$")
 
 
@@ -132,14 +132,14 @@ EN_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "
 
 
 def to_lang_digits(text: str, lang: str) -> str:
-    """Arabic-Indic digits and separators for ``ar`` (like Intl ar-EG); unchanged for ``en``."""
-    if lang != "ar":
-        return text
-    return text.replace(",", "٬").replace(".", "٫").translate(_AR_OUT)
+    """Digits are always shown Western (0-9 with ``,`` / ``.``), also in Arabic, by owner decision.
+
+    Kept as the single display hook so every formatter stays consistent if the policy ever changes."""
+    return text
 
 
 def fmt_number(pt: int | None, lang: str) -> str:
-    """Piastres → '1,234.50' / '١٬٢٣٤٫٥٠' (sign kept, no currency)."""
+    """Piastres → '1,234.50' (sign kept, no currency)."""
     pt = int(pt or 0)
     sign = "-" if pt < 0 else ""
     whole, frac = divmod(abs(pt), 100)
@@ -147,7 +147,7 @@ def fmt_number(pt: int | None, lang: str) -> str:
 
 
 def fmt_money(pt: int | None, lang: str) -> str:
-    """Piastres → 'EGP 1,234.50' (en) / '١٬٢٣٤٫٥٠ ج.م' (ar). Bidi-safe: wrap in <bdi> when embedding."""
+    """Piastres → 'EGP 1,234.50' (en) / '1,234.50 ج.م' (ar). Bidi-safe: wrap in <bdi> when embedding."""
     num = fmt_number(pt, lang)
     return f"{num} ج.م" if lang == "ar" else f"EGP {num}"
 
@@ -159,7 +159,7 @@ def fmt_int(n: int | None, lang: str) -> str:
 def fmt_rate(rate_bp: int | None, lang: str) -> str:
     bp = int(rate_bp or 0)
     text = f"{bp // 100}" if bp % 100 == 0 else f"{bp / 100:.2f}".rstrip("0")
-    return to_lang_digits(text, lang) + "٪" if lang == "ar" else text + "%"
+    return to_lang_digits(text, lang) + "%"
 
 
 def fmt_qty(q: Decimal | None, lang: str) -> str:
@@ -170,7 +170,7 @@ def fmt_qty(q: Decimal | None, lang: str) -> str:
 
 
 def fmt_date(d: date | datetime | None, lang: str, empty: str = "—") -> str:
-    """Egyptian business date, day first and unambiguous: '٣٠ ديسمبر ٢٠٢٦' / '30 Dec 2026'."""
+    """Egyptian business date, day first and unambiguous: '30 ديسمبر 2026' / '30 Dec 2026'."""
     if not d:
         return empty
     if isinstance(d, datetime):

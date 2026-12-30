@@ -9,10 +9,10 @@ Vocabulary
   approve revisions) | ``export``. Every action is a separate switch; none implies another, except that
   any write needs ``read`` on the same module (enforced when grants are saved).
 * **Client scope** — ``all`` (every current *and future* client) or ``named`` (explicit list).
-  The company account (overhead) is never part of client scope; only the ``overhead`` module reaches it.
+  The company account (company expenses, internal module name ``overhead``) is never part of client scope and is
 * **Default grant vs override** — a grant with ``client_id = NULL`` applies to every client in scope; a
   per-client override *replaces* the default for that module on that client (missing actions = deny).
-* **Record scope** — ``own`` | ``all`` for ``expenses``/``overhead`` (own = rows the user created).
+* **Record scope** — ``own`` | ``all`` for ``expenses`` (own = rows the user created).
 
 Admins hold every right. Client (portal) accounts hold none of these: they only receive the
 read-only, publication-filtered statement built in ``app.reports.portal_statement``.
@@ -39,10 +39,12 @@ MODULES: dict[str, tuple[str, ...]] = {
     "estimates": ("read", "create", "edit", "correct", "export"),  # correct = accept a revision
     "settlement": ("read", "create", "correct", "export"),   # suppliers, obligations, payment links
     "comments": ("read", "create"),                         # staff comments/reminders (own ones editable)
-    "overhead": ("read", "create", "correct", "export"),     # company account (separate scope)
 }
-RECORD_SCOPED = ("expenses", "overhead")
-CLIENT_MODULES = tuple(k for k in MODULES if k != "overhead")
+# Company expenses (the reserved company account; internal module name "overhead") are ADMIN ONLY. The module is
+# deliberately absent from MODULES, so it can never be granted to an employee and every employee check denies it.
+ADMIN_ONLY_MODULES = ("overhead",)
+RECORD_SCOPED = ("expenses",)
+CLIENT_MODULES = tuple(MODULES)
 
 # Which receipt-purpose belongs to which module.
 PURPOSE_MODULE = {"fees": "fees_received", "pass_through": "pass_through", "execution": "pass_through"}
@@ -169,9 +171,6 @@ class Principal:
             return FULL_GRANT
         if not self.is_employee or module not in MODULES:
             return NO_GRANT
-        if module == "overhead":
-            # Company scope is separate from client scope: only the default overhead grant counts.
-            return self.defaults.get("overhead", NO_GRANT)
         if client_id is not None:
             if not self.in_scope(client_id):
                 return NO_GRANT
@@ -191,8 +190,6 @@ class Principal:
             return True
         if not self.is_employee or action not in MODULES.get(module, ()):
             return False
-        if module == "overhead":
-            return self.grant("overhead").has(action)
         if client_id is not None:
             return self.grant(module, client_id).has(action)
         if self.defaults.get(module, NO_GRANT).has(action) and (self.client_scope == "all" or self.scoped_clients):
@@ -200,7 +197,7 @@ class Principal:
         return any(g.has(action) for (cid, mod), g in self.overrides.items() if mod == module and self.in_scope(cid))
 
     def record_scope(self, module: str, client_id: int | None = None) -> str:
-        """``own`` or ``all`` for record-scoped modules (expenses / overhead)."""
+        """``own`` or ``all`` for record-scoped modules (expenses)."""
         if self.is_admin:
             return "all"
         return self.grant(module, client_id).record_scope
@@ -215,10 +212,8 @@ class Principal:
                                  and self.defaults.get("clients", NO_GRANT).create)
 
     def can_see_company_result(self) -> bool:
-        """Company result = fee margin of ALL services − overhead, so it needs both, across all clients."""
-        return self.is_admin or (self.allows("overhead", "read") and self.client_scope == "all"
-                                 and self.defaults.get("fee_margin", NO_GRANT).read
-                                 and not any(m == "fee_margin" for (_, m) in self.overrides))
+        """Company result = fee margin of ALL services − company expenses (admin only)."""
+        return self.is_admin   # company expenses are admin only, so the company result is too
 
 
 def describe_access(p: Principal, client_ids: Iterable[int]) -> dict[str, object]:
@@ -230,11 +225,10 @@ def describe_access(p: Principal, client_ids: Iterable[int]) -> dict[str, object
     for module in MODULES:
         default = p.grant(module)
         diffs = {}
-        if module != "overhead":
-            for cid in client_ids:
-                g = p.grant(module, cid)
-                if g != default and p.in_scope(cid):
-                    diffs[cid] = g.actions()
+        for cid in client_ids:
+            g = p.grant(module, cid)
+            if g != default and p.in_scope(cid):
+                diffs[cid] = g.actions()
         out["modules"][module] = {"default": default.actions(), "record_scope": default.record_scope,
                                   "per_client": diffs}
     return out

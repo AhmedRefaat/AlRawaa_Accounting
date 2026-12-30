@@ -97,15 +97,17 @@ CATEGORIES: dict[str, list[tuple[str, str, str, bool]]] = {
         ("qnb_receipts", "إيصالات QNB", "QNB receipts", True),
         ("other", "أخرى", "Other", False),
     ],
-    # RA-system §6: rent, wages, electricity, internet, office supplies, maintenance and others.
+    # RA-system §6 + owner's list (migration 0004 applies the same labels/order to existing databases).
     COMPANY: [
         ("rent", "إيجار", "Rent", False),
-        ("wages", "مرتبات", "Wages", False),
+        ("fuel", "وقود", "Fuel", False),
+        ("transportation", "مواصلات وانتقالات", "Transportation", False),
+        ("office_supplies", "مستلزمات", "Supplies", False),
+        ("wages", "مرتبات", "Salaries", False),
         ("electricity", "كهرباء", "Electricity", False),
         ("internet", "إنترنت", "Internet", False),
-        ("office_supplies", "أدوات مكتبية", "Office supplies", False),
         ("maintenance", "صيانة", "Maintenance", False),
-        ("other", "أخرى", "Other", False),
+        ("other", "أخرى", "Others", False),
     ],
 }
 

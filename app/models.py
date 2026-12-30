@@ -270,6 +270,18 @@ client_comments = Table(
 )
 Index("ix_client_comments_client", client_comments.c.client_id, client_comments.c.created_at)
 
+# Admin-only comment thread on one company expense (append-only: DB trigger forbids UPDATE/DELETE).
+expense_comments = Table(
+    "expense_comments", metadata,
+    Column("id", BigInteger, primary_key=True),
+    Column("expense_id", BigInteger, ForeignKey("expenses.id"), nullable=False),
+    Column("body", Text, nullable=False),
+    Column("author_id", Integer, ForeignKey("users.id"), nullable=False),
+    Column("created_at", TSZ, nullable=False, server_default=NOW),
+    CheckConstraint("length(btrim(body)) > 0", name="body_not_blank"),
+)
+Index("ix_expense_comments_expense", expense_comments.c.expense_id, expense_comments.c.id)
+
 # =====================================================================================  services
 services = Table(
     "services", metadata,

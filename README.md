@@ -68,6 +68,20 @@ service tabs, account panels, modal entry dialogs) — without its demo banner a
 * Migration `0003` adds both; existing employees who can read a client get `comments` read + create on the same
   clients. Run `alembic upgrade head` on Neon before deploying this version.
 
+## Company expenses (admin only)
+
+* Sidebar **مصروفات الشركة / Company expenses** (reserved company file 1000) — visible to admins only. Employees can
+  neither see nor post company expenses; the `overhead` module can no longer be granted (migration `0004` removes
+  any old employee grants).
+* Categories: Rent, Fuel, Transportation, Supplies, Salaries, Electricity, Internet, Maintenance, Others. The admin
+  adds more with **+ New category** (names must be unique; categories are never deleted because expenses use them).
+* Each expense has a comment thread (**💬 Expense comments**): the note typed when recording, then any later admin
+  comments with author and time. Comments are append-only (the database rejects edits/deletes) and every comment is
+  also in the activity log. A wrong expense is voided with a reason, as before.
+* Company expenses are deducted once in the company result and never appear in client accounts or the portal.
+* Migration `0004` applies the category list, removes employee overhead grants and adds `expense_comments`.
+  Run `alembic upgrade head` on Neon before deploying this version.
+
 ## App logo (admin only)
 
 Hover the logo at the top of the sidebar → a 📌 appears (always visible on touch screens) → choose a PNG, JPG,

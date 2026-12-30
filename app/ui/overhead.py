@@ -1,5 +1,5 @@
 """
-Company account page (حساب الشركة): overhead expenses and the company result.
+Company expenses page (مصروفات الشركة) — ADMIN ONLY: company expenses, categories, comments, company result.
 
 Why it is built this way
 ------------------------
@@ -30,7 +30,7 @@ from datetime import date
 
 import streamlit as st
 
-from app import audit, ledger, reports
+from app import audit, company, ledger, reports
 from app.config import cairo_today
 from app.i18n import t
 from app.logging_config import get_logger
@@ -126,6 +126,65 @@ def _void_dialog(p, row: dict) -> None:
     st.dialog(t("us_void_overhead"))(body)()
 
 
+def _new_category_dialog(p) -> None:
+    def body() -> None:
+        cats = _categories(p)
+        if cats:
+            st.caption(t("cx_categories_list") + ": " + " · ".join(common.label(c) for c in cats))
+        with st.form("cx_cat_form", border=False):
+            name_ar = st.text_input(t("cx_category_ar"), max_chars=company.CATEGORY_NAME_MAX)
+            name_en = st.text_input(t("cx_category_en"), max_chars=company.CATEGORY_NAME_MAX)
+            go = st.form_submit_button(t("save"), type="primary")
+        if go:
+            ok, _ = common.run_action(lambda: company.create_category(
+                p, name_ar, name_en, idempotency_key=common.form_token("cx_cat")),
+                t("cx_category_added"), token_name="cx_cat")
+            if ok:
+                log.info("ui.company.category_added")
+                st.rerun()
+
+    st.dialog(t("cx_new_category_title"))(body)()
+
+
+# =====================================================================================  comment thread
+def _expense_label(r: dict) -> str:
+    return (f"{common.date_(r['business_date'])} · {common.label(r, 'category')} · "
+            f"{common.money_text(r['amount_pt'])}" + (f" · {r['payee']}" if r.get("payee") else ""))
+
+
+def _comments_section(p, rows: list[dict], threads: dict[int, list[dict]]) -> None:
+    """Pick one company expense → its recording note, the append-only comment thread and an add form."""
+    originals = [r for r in rows if r["entry_type"] == "original"]
+    if not originals:
+        return
+    by = {r["id"]: r for r in originals}
+    with st.expander(f"💬 {t('cx_comments')}", expanded=False):
+        st.caption(t("cx_comments_hint"))
+        pick = st.selectbox(t("cx_pick_expense"), list(by), key="cx_pick",
+                            format_func=lambda i: _expense_label(by[i])
+                            + (f" · 💬 {common.num(len(threads.get(i, [])))}" if threads.get(i) else ""))
+        row = by[pick]
+        items = []
+        if (row.get("notes") or "").strip():
+            items.append(f'<div class="comment"><p>{esc(row["notes"])}</p><small>{esc(t("cx_initial_note"))} · '
+                         f'{esc(row.get("created_by_name") or "")} · {esc(common.date_(row["business_date"]))}'
+                         f'</small></div>')
+        for c in threads.get(pick, []):
+            items.append(f'<div class="comment"><p>{esc(c["body"])}</p><small>{esc(c["author_name"])} · '
+                         f'{esc(common.datetime_(c["created_at"]))}</small></div>')
+        html_block("".join(items) or common.empty(t("cx_no_comments"), ""))
+        with st.form(f"cx_cm_form_{pick}", clear_on_submit=True, border=False):
+            text_ = st.text_area(t("cx_add_comment"), max_chars=company.COMMENT_MAX, placeholder=t("cx_comment_ph"))
+            go = st.form_submit_button(t("cx_add_comment"), type="primary")
+        if go:
+            ok, _ = common.run_action(lambda: company.add_expense_comment(
+                p, pick, text_, idempotency_key=common.form_token(f"cx_cm_{pick}")),
+                t("cx_comment_added"), token_name=f"cx_cm_{pick}")
+            if ok:
+                log.info("ui.company.comment_added", expense=pick)
+                st.rerun()
+
+
 # =====================================================================================  overhead section
 def _overhead_section(p, d_from: date, d_to: date) -> None:
     rep = common.cached(("oh_report", p.id), lambda a, b: reports.overhead_report(p, a, b), d_from, d_to)
@@ -140,6 +199,8 @@ def _overhead_section(p, d_from: date, d_to: date) -> None:
     html_block(f'<section class="panel">{panel_head(t("company_by_cat"), count=len(cat_rows))}'
                f'{common.table([t("category"), t("us_entries"), t("col_amount")], cat_rows)}</section>')
 
+    ids = tuple(r["id"] for r in rep["rows"] if r["entry_type"] == "original")
+    threads = common.cached(("cx_threads", p.id), lambda i: company.expense_comments(p, i), ids)
     rows = []
     for r in rep["rows"]:
         if r["entry_type"] == "reversal":
@@ -148,22 +209,25 @@ def _overhead_section(p, d_from: date, d_to: date) -> None:
             state = tag(t("us_voided_tag"), "slate")
         else:
             state = tag(t("rp_entry_original"))
+        n_comments = len(threads.get(r["id"], []))
         line = [esc(common.date_(r["business_date"])), esc(common.label(r, "category")), money(r["amount_pt"]),
                 esc(t(f"rp_method_{r['method']}")), esc(r.get("payee") or "—"),
-                esc(r.get("reason") or r.get("notes") or ""), state]
+                esc(r.get("reason") or r.get("notes") or ""), common.num(n_comments) if n_comments else "—", state]
         if p.is_admin:
-            line.insert(6, esc(r.get("created_by_name") or ""))
+            line.insert(7, esc(r.get("created_by_name") or ""))
         rows.append(line)
     headers = [t("col_date"), t("category"), t("col_amount"), t("method"), t("us_payee"), t("us_col_notes"),
-               t("us_col_status")]
+               t("cx_col_comments"), t("us_col_status")]
     if p.is_admin:
-        headers.insert(6, t("col_by"))
+        headers.insert(7, t("col_by"))
     html_block(f'<section class="panel">{panel_head(t("company_expenses"), sub=t("company_p"), count=len(rows))}'
                f'{common.table(headers, rows, common.empty(t("no_expenses"), t("us_no_overhead_sub")))}</section>')
 
-    cols = st.columns(3)
+    cols = st.columns(4)
     if p.allows("overhead", "create") and cols[0].button(t("us_new_overhead"), key="oh_new_btn", type="primary"):
         _new_overhead_dialog(p)
+    if p.is_admin and cols[3].button(t("cx_new_category"), key="cx_cat_btn"):
+        _new_category_dialog(p)
     voidable = [r for r in rep["rows"] if r["entry_type"] == "original" and not r["is_reversed"]
                 and (rep.get("record_scope") != "own" or r.get("is_mine"))]
     if p.allows("overhead", "correct") and voidable:
@@ -192,6 +256,7 @@ def _overhead_section(p, d_from: date, d_to: date) -> None:
         row = next((r for r in voidable if r["id"] == request[1]), None)
         if row:
             _void_dialog(p, row)
+    _comments_section(p, rep["rows"], threads)
 
 
 # =====================================================================================  company result
@@ -267,12 +332,13 @@ def _result_section(p, d_from: date, d_to: date) -> None:
 # =====================================================================================  page
 def render() -> None:
     p = common.principal()
-    common.page_heading(t("company_file"), t("nav_company"), t("company_p"))
-    can_overhead = p is not None and p.allows("overhead", "read")
-    can_result = p is not None and p.can_see_company_result() and p.record_scope("overhead") == "all"
-    if not (can_overhead or can_result):
+    common.page_heading(t("company_file"), t("cx_heading"), t("company_p"))
+    if p is None or not p.is_admin:   # company expenses are admin only (employees never reach this page)
         st.error(t("err_forbidden"))
         return
+    st.caption(t("cx_admin_only"))
+    can_overhead = True
+    can_result = p.can_see_company_result()
     d_from, d_to = _period()
     # Prepared downloads belong to one period; drop them when the period changes.
     if st.session_state.get("_oh_period") != (d_from, d_to):

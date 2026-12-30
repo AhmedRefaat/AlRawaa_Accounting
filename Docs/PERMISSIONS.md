@@ -7,7 +7,7 @@ server-side on every read and write; the UI only hides what the server would ref
 
 | Role | Description |
 |---|---|
-| `admin` | Every right on every client, the company (overhead) account, users, permissions, publication, backups, review queue, audit verification. |
+| `admin` | Every right on every client, company expenses (company account, admin only), users, permissions, publication, backups, review queue, audit verification. |
 | `employee` | **Default deny.** Only the module actions granted, only for clients in scope. |
 | `client` | Portal login `c<file_number>`: read-only, publication-filtered statement of **their own** file. No module rights. |
 
@@ -30,7 +30,6 @@ module. `–` = action does not exist for that module.
 | fee_margin | ✓ | – | – | – | ✓ | entitlement, outstanding fees, margin |
 | estimates | ✓ | ✓ | ✓ | ✓ | ✓ | estimate drafts; X = accept a revision |
 | settlement | ✓ | ✓ | – | ✓ | ✓ | suppliers, obligations, payment links |
-| overhead | ✓ | ✓ | – | ✓ | ✓ | company account only (record scope own/all) |
 | comments | ✓ | ✓ | – | – | – | staff notes on the client / a project (never shown to clients). Only the author edits their own note; the author or an admin hides it (no delete; old text stays in the audit log) |
 
 Projects (grouping a client's services + project status) are visible to everyone who can read the client file,
@@ -44,10 +43,10 @@ is edited in place or deleted.
 ## Scopes
 
 * **Client scope** – `all` (every current **and future** client) or `named` (explicit list). The company account
-  is never in client scope; only the `overhead` module reaches it.
+  (company expenses) is never in client scope and is **admin only** — it cannot be granted to employees.
 * **Default grant vs per-client override** – a default applies to every client in scope; an override for
   (client, module) **replaces** the default for that client (missing actions = deny).
-* **Record scope** – `own` | `all`, only for `expenses` and `overhead`. `own` = the user sees/corrects only rows
+* **Record scope** – `own` | `all`, only for `expenses`. `own` = the user sees/corrects only rows
   they created (e.g. Khalid records expenses and sees only his own).
 * Changes to scope/grants are atomic, audited (before/after) and take effect on the user's next page run. The
   admin editor has an *effective access preview* computed by the same function used for enforcement.
@@ -60,7 +59,8 @@ is edited in place or deleted.
 | editor | clients R/E, contact R/E, status R/E, agreements R/C/E, fees_received R/C, pass_through R/C, expenses R/C, cash R, estimates R/C/E, settlement R/C, comments R/C |
 | expense_recorder | clients R, expenses R/C with record scope **own** |
 
-No preset includes `correct`, `export`, `fee_margin` or `overhead`; grant those explicitly.
+No preset includes `correct`, `export`, or `fee_margin`; grant those explicitly. Company expenses
+(categories, posting, voiding, comments, company result) are admin only and cannot be granted.
 
 ## Who can create what
 

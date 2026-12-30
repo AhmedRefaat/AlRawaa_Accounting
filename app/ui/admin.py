@@ -374,9 +374,6 @@ def _permission_editor(p, user: dict) -> None:
         head[i].caption(t("ua_act_" + act))
     head[6].caption(t("ua_record_scope"))
     for mod, actions in MODULES.items():
-        if mod == "overhead":
-            st.divider()
-            st.caption(t("ua_overhead_separate"))
         cols = st.columns([3, 1, 1, 1, 1, 1, 1.4], vertical_alignment="center")
         cols[0].markdown(f"**{t('ua_mod_' + mod)}**  \n<small>{esc(t('ua_mod_' + mod + '_hint'))}</small>",
                          unsafe_allow_html=True)

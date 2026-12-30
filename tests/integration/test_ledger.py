@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 from sqlalchemy import text
 
-from app import ledger, settlement
+from app import ledger, reports, settlement
 from app.errors import Conflict, DomainError, Forbidden, NotFound
 from app.permissions import PRESETS, Grant, Principal
 from conftest import make_user
@@ -319,9 +319,16 @@ def test_overhead_and_client_master_data(pg, admin, setup, company_id):
     o = ledger.post_overhead(admin, cat, D2, 3_000 * EGP, notes="rent October")
     row = ledger.get_expense(admin, o["expense_id"])
     assert row["funding"] == "company" and row["client_id"] == company_id
+    # Company expenses are admin only: even a (legacy/forged) overhead grant row gives an employee nothing.
     office = _employee(pg, "office", company_id, defaults={"overhead": Grant.of(["read", "create"])})
-    assert ledger.post_overhead(office, cat, D2, 100)["expense_id"]
-    with pytest.raises(Forbidden):                                   # overhead grant gives no client access
+    with pytest.raises(Forbidden):
+        ledger.post_overhead(office, cat, D2, 100)
+    with pytest.raises(Forbidden):
+        ledger.get_expense(office, o["expense_id"])
+    with pytest.raises(Forbidden):
+        reports.overhead_report(office)
+    assert not office.can_see_company_result()
+    with pytest.raises(Forbidden):
         ledger.post_expense(office, s["permits"], _cat(pg, "building_permits"), D2, 100, "client")
 
     contact = _employee(pg, "contact", company_id, clients=[s["a"]], defaults={

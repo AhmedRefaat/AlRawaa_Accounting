@@ -66,8 +66,7 @@ PAGES: list[PageDef] = [
     PageDef("estimates", "app.ui.estimates", "render", "nav_estimates", "▦", lambda p: p.allows("estimates", "read")),
     PageDef("settlement", "app.ui.settlement", "render", "nav_settlement", "⚖",
             lambda p: p.allows("settlement", "read")),
-    PageDef("company", "app.ui.overhead", "render", "nav_company", "◈",
-            lambda p: p.allows("overhead", "read") or p.can_see_company_result()),
+    PageDef("company", "app.ui.overhead", "render", "nav_company", "◈", lambda p: p.is_admin),   # company expenses
     PageDef("review", "app.ui.audit", "render_review", "nav_review", "✓", lambda p: p.is_admin),
     PageDef("audit", "app.ui.audit", "render_log", "nav_audit", "☰", lambda p: p.is_admin),
     PageDef("users", "app.ui.admin", "render_users", "nav_users", "⚙", lambda p: p.is_admin),

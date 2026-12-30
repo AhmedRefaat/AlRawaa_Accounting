@@ -1,0 +1,23 @@
+{
+ "cx_heading": "مصروفات الشركة",
+ "cx_admin_only": "هذه الصفحة للمدير فقط — الموظفون لا يرونها ولا يعدّلونها.",
+ "cx_new_category": "+ بند جديد",
+ "cx_new_category_title": "إضافة بند مصروفات جديد",
+ "cx_category_ar": "اسم البند (عربي)",
+ "cx_category_en": "اسم البند (إنجليزي — اختياري)",
+ "cx_category_added": "تمت إضافة البند",
+ "cx_categories_list": "البنود الحالية",
+ "cx_comments": "تعليقات المصروف",
+ "cx_comments_hint": "اختر مصروفاً لعرض ملاحظته وتعليقاته وإضافة تعليق جديد. التعليقات لا تُعدَّل ولا تُحذف.",
+ "cx_pick_expense": "المصروف",
+ "cx_initial_note": "ملاحظة التسجيل",
+ "cx_no_comments": "لا توجد تعليقات بعد.",
+ "cx_add_comment": "إضافة تعليق",
+ "cx_comment_ph": "اكتب تعليقاً أو متابعة لهذا المصروف…",
+ "cx_comment_added": "تمت إضافة التعليق",
+ "cx_col_comments": "تعليقات",
+ "err_category_name": "اكتب اسم البند (حتى ١٢٠ حرفاً).",
+ "err_category_exists": "يوجد بند بنفس الاسم بالفعل.",
+ "ua_ev_category_created": "إضافة بند مصروفات",
+ "ua_ev_expense_comment_added": "تعليق على مصروف شركة"
+}

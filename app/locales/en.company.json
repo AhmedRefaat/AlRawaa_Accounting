@@ -1,0 +1,23 @@
+{
+ "cx_heading": "Company expenses",
+ "cx_admin_only": "Admin only — employees can neither see nor edit this page.",
+ "cx_new_category": "+ New category",
+ "cx_new_category_title": "Add an expense category",
+ "cx_category_ar": "Category name (Arabic)",
+ "cx_category_en": "Category name (English — optional)",
+ "cx_category_added": "Category added",
+ "cx_categories_list": "Current categories",
+ "cx_comments": "Expense comments",
+ "cx_comments_hint": "Pick an expense to see its note and comments and to add a new comment. Comments cannot be edited or deleted.",
+ "cx_pick_expense": "Expense",
+ "cx_initial_note": "Note when recorded",
+ "cx_no_comments": "No comments yet.",
+ "cx_add_comment": "Add comment",
+ "cx_comment_ph": "Write a comment or follow-up for this expense…",
+ "cx_comment_added": "Comment added",
+ "cx_col_comments": "Comments",
+ "err_category_name": "Enter the category name (up to 120 characters).",
+ "err_category_exists": "A category with this name already exists.",
+ "ua_ev_category_created": "Expense category added",
+ "ua_ev_expense_comment_added": "Comment on a company expense"
+}

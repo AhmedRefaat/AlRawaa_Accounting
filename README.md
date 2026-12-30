@@ -82,6 +82,23 @@ service tabs, account panels, modal entry dialogs) — without its demo banner a
 * Migration `0004` applies the category list, removes employee overhead grants and adds `expense_comments`.
   Run `alembic upgrade head` on Neon before deploying this version.
 
+## Search and project codes
+
+* **Project code** – every project gets an automatic code `<file number>-<n>` (e.g. `1001-2`), shown on the project
+  card. Admins may change it in *Manage project* (or type one when creating); codes are unique regardless of
+  letter case, have no spaces (≤ 40 chars) and Arabic digits are stored as 0-9. A taken code shows
+  "already used by another project".
+* **Search** – sidebar **بحث / Search** plus a quick-search box at the top of every staff page. One box finds
+  clients (name, file number, land/plot number), projects (name, code), service accounts (service name) and team
+  notes (text). Hamza/alef forms, ة/ه, ى/ي, diacritics and Arabic vs Western digits are ignored; several words
+  narrow the result (e.g. `محمد تصميم`). **Open** goes to the client file focused on the hit (service tab selected,
+  project card or note scrolled to and highlighted).
+* Results are filtered by the user's permissions inside the database query: only clients the user can read, notes
+  only with `comments` read, never the company account; client logins cannot search.
+* Migration `0005` adds `projects.code` (back-filled for existing projects), the `daftar_fold()` search function and
+  trigram indexes (`pg_trgm`, available on Neon; skipped with a warning if the extension cannot be created).
+  Run `alembic upgrade head` on Neon before deploying this version.
+
 ## App logo (admin only)
 
 Hover the logo at the top of the sidebar → a 📌 appears (always visible on touch screens) → choose a PNG, JPG,
@@ -95,12 +112,14 @@ the "د" mark (`branding.logo_reset`). Code: `app/branding.py`.
 ```
 streamlit_app.py            entry point: page registry, green sidebar, session checks
 app/                        config, db, models (schema), tx (write path + audit), permissions, auth, accounts,
-                            ledger, settlement, reports, audit, backup, money, i18n, catalog, logging_config
-app/ui/                     pages (dashboard, clients, receipts, expenses, estimates, settlement, overhead,
-                            admin, audit, client_portal, account, login, common)
+                            ledger, settlement, reports, search, projects, company, audit, backup, money, i18n,
+                            catalog, branding, logging_config
+app/ui/                     pages (dashboard, clients, search, projects, receipts, expenses, estimates,
+                            settlement, overhead, admin, audit, client_portal, account, login, common)
 app/locales/                ar*.json / en*.json   (key parity is tested)
 app/styles/                 daftar.css, rtl.css, ltr.css
-alembic/versions/           0001 schema, 0002 triggers/invariants/seed
+alembic/versions/           0001 schema, 0002 triggers/invariants/seed, 0003 projects/notes,
+                            0004 company expenses, 0005 project codes + search
 scripts/                    bootstrap_admin, seed_demo, import_workbook, backup_db, restore_db, verify_audit
 tests/unit, integration, e2e
 Docs/                       RUNBOOK, PERMISSIONS, ASSUMPTIONS, DEPLOY_CHECKLIST, reconciliation_template.csv,

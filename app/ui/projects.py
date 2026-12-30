@@ -106,7 +106,10 @@ def _new_project_dialog(p, client: dict) -> None:
 
     def body() -> None:
         with st.form(f"pj_new_form_{cid}", border=False):
-            name = st.text_input(t("pj_name"), max_chars=projects.NAME_MAX, placeholder=t("pj_name_ph"))
+            n1, n2 = st.columns([3, 1])
+            name = n1.text_input(t("pj_name"), max_chars=projects.NAME_MAX, placeholder=t("pj_name_ph"))
+            code = n2.text_input(t("pj_code"), max_chars=projects.CODE_MAX, placeholder=t("pj_code_auto"),
+                                 help=t("pj_code_help"))
             c1, c2 = st.columns(2)
             kind = c1.radio(t("pj_kind"), projects.PROJECT_KINDS, format_func=_kind_label, horizontal=True,
                             index=1)
@@ -122,7 +125,7 @@ def _new_project_dialog(p, client: dict) -> None:
             return
         token = f"pj_new_{cid}"
         ok, res = common.run_action(
-            lambda: projects.create_project(p, cid, name, kind, status, chosen,
+            lambda: projects.create_project(p, cid, name, kind, status, chosen, code=code or None,
                                             idempotency_key=common.form_token(token)),
             t("pj_created"), token_name=token)
         if ok:
@@ -149,8 +152,10 @@ def _manage_project(p, client: dict, pr: dict, members: list[dict]) -> None:
                         log.info("ui.project.status", project=pid, status=status)
                         st.rerun()
         with st.form(f"pj_edit_form_{pid}", border=False):
-            c1, c2 = st.columns(2)
+            c1, c3, c2 = st.columns([2, 1, 2])
             name = c1.text_input(t("pj_name"), pr["name"], max_chars=projects.NAME_MAX, key=f"pj_nm_{pid}")
+            code = c3.text_input(t("pj_code"), pr["code"], max_chars=projects.CODE_MAX, key=f"pj_cd_{pid}",
+                                 help=t("pj_code_help"))
             kinds = list(projects.PROJECT_KINDS)
             kind = c2.radio(t("pj_kind"), kinds, index=kinds.index(pr["kind"]), format_func=_kind_label,
                             horizontal=True, key=f"pj_kd_{pid}")
@@ -162,18 +167,19 @@ def _manage_project(p, client: dict, pr: dict, members: list[dict]) -> None:
                                     + _other_project_hint(next(s for s in services if s["service_id"] == i), pid),
                                     key=f"pj_sv_{pid}", placeholder=t("choose"), help=t("pj_services_help"))
             if st.form_submit_button(t("save")):
-                _save_project(p, pr, name, kind, current, chosen)
+                _save_project(p, pr, name, kind, current, chosen, code)
 
 
 def _other_project_hint(s: dict, pid: int) -> str:
     return f" ({s['project_name']})" if s.get("project_id") and s["project_id"] != pid else ""
 
 
-def _save_project(p, pr: dict, name: str, kind: str, current: list[int], chosen: list[int]) -> None:
-    """Apply rename/kind and the membership diff; services leave first so a 'single' project can swap."""
+def _save_project(p, pr: dict, name: str, kind: str, current: list[int], chosen: list[int], code: str = "") -> None:
+    """Apply rename/code/kind and the membership diff; services leave first so a 'single' project can swap."""
     pid = pr["id"]
     steps = []
-    fields = {k: v for k, v in (("name", name.strip()), ("kind", kind)) if v != pr[k]}
+    code = code.strip() or pr["code"]          # blank keeps the current code
+    fields = {k: v for k, v in (("name", name.strip()), ("kind", kind), ("code", code)) if v != pr[k]}
     removed = [sid for sid in current if sid not in chosen]
     added = [sid for sid in chosen if sid not in current]
     if kind == "single" and fields.get("kind"):
@@ -216,6 +222,7 @@ def render_projects(p, client: dict) -> None:
             else ""
         with st.container(key=f"pj_card_{pr['id']}"):
             html_block(f'<div class="project-card"><div class="quick-row"><h3>{esc(pr["name"])}</h3>'
+                       f'<code class="pj-code"><bdi>{esc(pr.get("code", ""))}</bdi></code>'
                        f'{common.project_tag(pr["status"])}{tag(_kind_label(pr["kind"]), "slate")}</div>'
                        f'<div class="tags">{chips}</div><small class="muted">{esc(updated)}</small></div>')
             if p.is_admin:

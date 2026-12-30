@@ -253,7 +253,8 @@ def normalize_search(text: str | None) -> str:
 
 
 def _norm_sql(col):
-    return func.lower(func.translate(col, _TR_FROM, _TR_TO))
+    """SQL side of :func:`normalize_search` — ``daftar_fold`` (migration 0005) so trigram indexes are used."""
+    return func.daftar_fold(col)
 
 
 def _like_escape(s: str) -> str:

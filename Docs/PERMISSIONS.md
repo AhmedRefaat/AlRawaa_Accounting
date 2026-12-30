@@ -50,6 +50,9 @@ is edited in place or deleted.
   they created (e.g. Khalid records expenses and sees only his own).
 * Changes to scope/grants are atomic, audited (before/after) and take effect on the user's next page run. The
   admin editor has an *effective access preview* computed by the same function used for enforcement.
+* **Search** uses the same rules inside its SQL: a hit (client, project, service account, note) appears only for
+  clients where the user has `clients.R`; note hits additionally need `comments.R`; hidden notes and the company
+  account never appear; client logins cannot search. Project codes are changed by admins only.
 
 ## Presets (conveniences only – they just fill the grant form)
 

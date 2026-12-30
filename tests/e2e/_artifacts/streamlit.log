@@ -1,4 +1,4 @@
-2026-12-30 22:42:05.645 Uvicorn server started on 127.0.0.1:8611
+2026-12-30 23:10:18.314 Uvicorn server started on 127.0.0.1:8611
 
   You can now view your Streamlit app in your browser.
 
@@ -7,69 +7,79 @@
   Help agents write better Streamlit apps?
   Install the official Streamlit skills by running streamlit skills in your terminal.
 
-ts=2026-12-30T21:42:06.530Z level=INFO logger=daftar.db cid=305986d666b0 event=db.engine_created result=ok host_kind=local
-ts=2026-12-30T21:42:07.365Z level=WARNING logger=daftar.auth cid=4595111f95a8 event=auth.login_failed result=warn who=98a4d91d13 reason=bad_password failures=1
-ts=2026-12-30T21:42:07.509Z level=WARNING logger=daftar.auth cid=5896cae38ce2 event=auth.login_failed result=warn who=bcb849476a reason=unknown_user failures=1
-ts=2026-12-30T21:42:08.172Z level=WARNING logger=daftar.auth cid=4cda29b12b7b event=auth.login_failed result=warn who=bcb849476a reason=unknown_user failures=2
-ts=2026-12-30T21:42:10.554Z level=INFO logger=daftar.tx cid=8bc040345b0a event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:10.554Z level=INFO logger=daftar.auth cid=8bc040345b0a event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:42:11.011Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=user.set_language actor=u1
-ts=2026-12-30T21:42:11.011Z level=INFO logger=daftar.accounts cid=- event=user.language_set result=ok actor=u1 lang=en
-ts=2026-12-30T21:42:12.993Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
-ts=2026-12-30T21:42:13.448Z level=INFO logger=daftar.tx cid=3431504a8977 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:13.448Z level=INFO logger=daftar.auth cid=3431504a8977 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:42:15.760Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=user.set_language actor=u1
-ts=2026-12-30T21:42:15.760Z level=INFO logger=daftar.accounts cid=- event=user.language_set result=ok actor=u1 lang=ar
-ts=2026-12-30T21:42:16.141Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
-ts=2026-12-30T21:42:16.555Z level=INFO logger=daftar.tx cid=5aa65bf270c8 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:16.556Z level=INFO logger=daftar.auth cid=5aa65bf270c8 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:42:19.874Z level=INFO logger=daftar.tx cid=b6105713e459 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:19.874Z level=INFO logger=daftar.auth cid=b6105713e459 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:42:24.015Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=client.provision actor=u1
-ts=2026-12-30T21:42:24.015Z level=INFO logger=daftar.accounts cid=- event=client.provisioned result=ok actor=u1 client=5 file=1004
-ts=2026-12-30T21:42:24.015Z level=INFO logger=daftar.ui.clients cid=- event=ui.client.created result=ok client=5
-ts=2026-12-30T21:42:26.691Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
-ts=2026-12-30T21:42:27.229Z level=INFO logger=daftar.tx cid=ba55803f5533 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:27.229Z level=INFO logger=daftar.auth cid=ba55803f5533 event=auth.login result=ok actor=u10 role=client must_change=True
-ts=2026-12-30T21:42:27.514Z level=INFO logger=daftar.auth cid=9ebdf4bb2df0 event=auth.sessions_revoked result=ok target=u10 count=1 reason=password_change
-ts=2026-12-30T21:42:27.518Z level=INFO logger=daftar.tx cid=9ebdf4bb2df0 event=write.ok result=ok op=auth.password_changed actor=u10
-ts=2026-12-30T21:42:27.518Z level=INFO logger=daftar.auth cid=9ebdf4bb2df0 event=auth.password_changed result=ok actor=u10
-ts=2026-12-30T21:42:30.925Z level=INFO logger=daftar.tx cid=c08ae6333bbc event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:30.926Z level=INFO logger=daftar.auth cid=c08ae6333bbc event=auth.login result=ok actor=u10 role=client must_change=False
-ts=2026-12-30T21:42:33.343Z level=INFO logger=daftar.tx cid=9607491a1ea0 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:33.343Z level=INFO logger=daftar.auth cid=9607491a1ea0 event=auth.login result=ok actor=u10 role=client must_change=False
-ts=2026-12-30T21:42:35.512Z level=INFO logger=daftar.tx cid=d8eab41c1308 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:35.512Z level=INFO logger=daftar.auth cid=d8eab41c1308 event=auth.login result=ok actor=u2 role=client must_change=True
-ts=2026-12-30T21:42:35.774Z level=INFO logger=daftar.auth cid=45d42b6a9a60 event=auth.sessions_revoked result=ok target=u2 count=1 reason=password_change
-ts=2026-12-30T21:42:35.776Z level=INFO logger=daftar.tx cid=45d42b6a9a60 event=write.ok result=ok op=auth.password_changed actor=u2
-ts=2026-12-30T21:42:35.776Z level=INFO logger=daftar.auth cid=45d42b6a9a60 event=auth.password_changed result=ok actor=u2
-ts=2026-12-30T21:42:40.781Z level=INFO logger=daftar.tx cid=677b49d09dbb event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:40.781Z level=INFO logger=daftar.auth cid=677b49d09dbb event=auth.login result=ok actor=u5 role=employee must_change=True
-ts=2026-12-30T21:42:41.039Z level=INFO logger=daftar.auth cid=7ed21050e52d event=auth.sessions_revoked result=ok target=u5 count=1 reason=password_change
-ts=2026-12-30T21:42:41.042Z level=INFO logger=daftar.tx cid=7ed21050e52d event=write.ok result=ok op=auth.password_changed actor=u5
-ts=2026-12-30T21:42:41.042Z level=INFO logger=daftar.auth cid=7ed21050e52d event=auth.password_changed result=ok actor=u5
-ts=2026-12-30T21:42:42.304Z level=INFO logger=daftar.ledger cid=- event=expense.posted result=ok expense=6 service=2 client=2 amount_pt=123400 funding=client opening=False actor=u5
-ts=2026-12-30T21:42:42.307Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=expense.post actor=u5
-ts=2026-12-30T21:42:42.307Z level=INFO logger=daftar.ui.expenses cid=- event=ui.expense.posted result=ok expense=6 service=2
-ts=2026-12-30T21:42:42.673Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u5
-ts=2026-12-30T21:42:43.207Z level=INFO logger=daftar.tx cid=cbcc4cc76247 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:43.208Z level=INFO logger=daftar.auth cid=cbcc4cc76247 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:42:46.040Z level=INFO logger=daftar.tx cid=eec217d10889 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:46.041Z level=INFO logger=daftar.auth cid=eec217d10889 event=auth.login result=ok actor=u7 role=employee must_change=True
-ts=2026-12-30T21:42:46.308Z level=INFO logger=daftar.auth cid=120be2e082b6 event=auth.sessions_revoked result=ok target=u7 count=1 reason=password_change
-ts=2026-12-30T21:42:46.310Z level=INFO logger=daftar.tx cid=120be2e082b6 event=write.ok result=ok op=auth.password_changed actor=u7
-ts=2026-12-30T21:42:46.311Z level=INFO logger=daftar.auth cid=120be2e082b6 event=auth.password_changed result=ok actor=u7
-ts=2026-12-30T21:42:48.308Z level=INFO logger=daftar.tx cid=52ef1ca253f3 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:48.308Z level=INFO logger=daftar.auth cid=52ef1ca253f3 event=auth.login result=ok actor=u9 role=employee must_change=False
-ts=2026-12-30T21:42:51.574Z level=INFO logger=daftar.tx cid=9155ce45c463 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:51.575Z level=INFO logger=daftar.auth cid=9155ce45c463 event=auth.login result=ok actor=u8 role=employee must_change=True
-ts=2026-12-30T21:42:51.839Z level=INFO logger=daftar.auth cid=a2c669cb9197 event=auth.sessions_revoked result=ok target=u8 count=1 reason=password_change
-ts=2026-12-30T21:42:51.844Z level=INFO logger=daftar.tx cid=a2c669cb9197 event=write.ok result=ok op=auth.password_changed actor=u8
-ts=2026-12-30T21:42:51.844Z level=INFO logger=daftar.auth cid=a2c669cb9197 event=auth.password_changed result=ok actor=u8
-ts=2026-12-30T21:42:54.810Z level=INFO logger=daftar.tx cid=5f035d322167 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:42:54.810Z level=INFO logger=daftar.auth cid=5f035d322167 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:43:17.904Z level=INFO logger=daftar.tx cid=777414b06436 event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:43:17.905Z level=INFO logger=daftar.auth cid=777414b06436 event=auth.login result=ok actor=u1 role=admin must_change=False
-ts=2026-12-30T21:43:23.873Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
-ts=2026-12-30T21:43:24.422Z level=INFO logger=daftar.tx cid=2f81fdd869dc event=write.ok result=ok op=auth.login actor=anon
-ts=2026-12-30T21:43:24.423Z level=INFO logger=daftar.auth cid=2f81fdd869dc event=auth.login result=ok actor=u2 role=client must_change=False
+ts=2026-12-30T22:10:19.224Z level=INFO logger=daftar.db cid=e8d04fd72e32 event=db.engine_created result=ok host_kind=local
+ts=2026-12-30T22:10:20.022Z level=WARNING logger=daftar.auth cid=e4b1d7fb5aac event=auth.login_failed result=warn who=98a4d91d13 reason=bad_password failures=1
+ts=2026-12-30T22:10:20.163Z level=WARNING logger=daftar.auth cid=8f07a00b5a46 event=auth.login_failed result=warn who=bcb849476a reason=unknown_user failures=1
+ts=2026-12-30T22:10:20.828Z level=WARNING logger=daftar.auth cid=b62c4d4822d2 event=auth.login_failed result=warn who=bcb849476a reason=unknown_user failures=2
+ts=2026-12-30T22:10:23.251Z level=INFO logger=daftar.tx cid=0b1f7fb13f6d event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:23.252Z level=INFO logger=daftar.auth cid=0b1f7fb13f6d event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:10:23.699Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=user.set_language actor=u1
+ts=2026-12-30T22:10:23.699Z level=INFO logger=daftar.accounts cid=- event=user.language_set result=ok actor=u1 lang=en
+ts=2026-12-30T22:10:25.715Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
+ts=2026-12-30T22:10:26.132Z level=INFO logger=daftar.tx cid=57ed0f33c0a9 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:26.132Z level=INFO logger=daftar.auth cid=57ed0f33c0a9 event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:10:28.464Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=user.set_language actor=u1
+ts=2026-12-30T22:10:28.464Z level=INFO logger=daftar.accounts cid=- event=user.language_set result=ok actor=u1 lang=ar
+ts=2026-12-30T22:10:28.929Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
+ts=2026-12-30T22:10:29.344Z level=INFO logger=daftar.tx cid=fcc4e03e6a74 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:29.345Z level=INFO logger=daftar.auth cid=fcc4e03e6a74 event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:10:32.531Z level=INFO logger=daftar.tx cid=de11d5a5de9d event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:32.531Z level=INFO logger=daftar.auth cid=de11d5a5de9d event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:10:36.616Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=client.provision actor=u1
+ts=2026-12-30T22:10:36.616Z level=INFO logger=daftar.accounts cid=- event=client.provisioned result=ok actor=u1 client=5 file=1004
+ts=2026-12-30T22:10:36.616Z level=INFO logger=daftar.ui.clients cid=- event=ui.client.created result=ok client=5
+ts=2026-12-30T22:10:39.297Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
+ts=2026-12-30T22:10:39.695Z level=INFO logger=daftar.tx cid=966ce8ab8420 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:39.695Z level=INFO logger=daftar.auth cid=966ce8ab8420 event=auth.login result=ok actor=u10 role=client must_change=True
+ts=2026-12-30T22:10:39.965Z level=INFO logger=daftar.auth cid=e6f89220d336 event=auth.sessions_revoked result=ok target=u10 count=1 reason=password_change
+ts=2026-12-30T22:10:39.968Z level=INFO logger=daftar.tx cid=e6f89220d336 event=write.ok result=ok op=auth.password_changed actor=u10
+ts=2026-12-30T22:10:39.968Z level=INFO logger=daftar.auth cid=e6f89220d336 event=auth.password_changed result=ok actor=u10
+ts=2026-12-30T22:10:41.867Z level=INFO logger=daftar.tx cid=4ea2b282c6a1 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:41.867Z level=INFO logger=daftar.auth cid=4ea2b282c6a1 event=auth.login result=ok actor=u10 role=client must_change=False
+ts=2026-12-30T22:10:44.743Z level=INFO logger=daftar.tx cid=ff0269e0b2dd event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:44.743Z level=INFO logger=daftar.auth cid=ff0269e0b2dd event=auth.login result=ok actor=u10 role=client must_change=False
+ts=2026-12-30T22:10:47.197Z level=INFO logger=daftar.tx cid=3c170643c0f5 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:47.197Z level=INFO logger=daftar.auth cid=3c170643c0f5 event=auth.login result=ok actor=u2 role=client must_change=True
+ts=2026-12-30T22:10:47.461Z level=INFO logger=daftar.auth cid=73707d636bfe event=auth.sessions_revoked result=ok target=u2 count=1 reason=password_change
+ts=2026-12-30T22:10:47.463Z level=INFO logger=daftar.tx cid=73707d636bfe event=write.ok result=ok op=auth.password_changed actor=u2
+ts=2026-12-30T22:10:47.464Z level=INFO logger=daftar.auth cid=73707d636bfe event=auth.password_changed result=ok actor=u2
+ts=2026-12-30T22:10:52.448Z level=INFO logger=daftar.tx cid=22fca94077af event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:52.448Z level=INFO logger=daftar.auth cid=22fca94077af event=auth.login result=ok actor=u5 role=employee must_change=True
+ts=2026-12-30T22:10:52.693Z level=INFO logger=daftar.auth cid=c45c77fb1870 event=auth.sessions_revoked result=ok target=u5 count=1 reason=password_change
+ts=2026-12-30T22:10:52.695Z level=INFO logger=daftar.tx cid=c45c77fb1870 event=write.ok result=ok op=auth.password_changed actor=u5
+ts=2026-12-30T22:10:52.695Z level=INFO logger=daftar.auth cid=c45c77fb1870 event=auth.password_changed result=ok actor=u5
+ts=2026-12-30T22:10:53.941Z level=INFO logger=daftar.ledger cid=- event=expense.posted result=ok expense=6 service=2 client=2 amount_pt=123400 funding=client opening=False actor=u5
+ts=2026-12-30T22:10:53.944Z level=INFO logger=daftar.tx cid=- event=write.ok result=ok op=expense.post actor=u5
+ts=2026-12-30T22:10:53.944Z level=INFO logger=daftar.ui.expenses cid=- event=ui.expense.posted result=ok expense=6 service=2
+ts=2026-12-30T22:10:54.312Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u5
+ts=2026-12-30T22:10:54.710Z level=INFO logger=daftar.tx cid=024be970a9db event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:54.710Z level=INFO logger=daftar.auth cid=024be970a9db event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:10:57.712Z level=INFO logger=daftar.tx cid=df83acfd4c19 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:10:57.713Z level=INFO logger=daftar.auth cid=df83acfd4c19 event=auth.login result=ok actor=u7 role=employee must_change=True
+ts=2026-12-30T22:10:57.978Z level=INFO logger=daftar.auth cid=e1c8473ef450 event=auth.sessions_revoked result=ok target=u7 count=1 reason=password_change
+ts=2026-12-30T22:10:57.983Z level=INFO logger=daftar.tx cid=e1c8473ef450 event=write.ok result=ok op=auth.password_changed actor=u7
+ts=2026-12-30T22:10:57.983Z level=INFO logger=daftar.auth cid=e1c8473ef450 event=auth.password_changed result=ok actor=u7
+ts=2026-12-30T22:11:00.961Z level=INFO logger=daftar.tx cid=cfcd111aa73d event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:11:00.961Z level=INFO logger=daftar.auth cid=cfcd111aa73d event=auth.login result=ok actor=u9 role=employee must_change=False
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\Q562292\AppData\Local\Programs\Python\Python313\Lib\asyncio\events.py", line 89, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Q562292\AppData\Local\Programs\Python\Python313\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+ts=2026-12-30T22:11:03.195Z level=INFO logger=daftar.tx cid=4665172d22ff event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:11:03.195Z level=INFO logger=daftar.auth cid=4665172d22ff event=auth.login result=ok actor=u8 role=employee must_change=True
+ts=2026-12-30T22:11:03.459Z level=INFO logger=daftar.auth cid=c03fe08d9220 event=auth.sessions_revoked result=ok target=u8 count=1 reason=password_change
+ts=2026-12-30T22:11:03.462Z level=INFO logger=daftar.tx cid=c03fe08d9220 event=write.ok result=ok op=auth.password_changed actor=u8
+ts=2026-12-30T22:11:03.462Z level=INFO logger=daftar.auth cid=c03fe08d9220 event=auth.password_changed result=ok actor=u8
+ts=2026-12-30T22:11:06.428Z level=INFO logger=daftar.tx cid=d07d45812b5b event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:11:06.428Z level=INFO logger=daftar.auth cid=d07d45812b5b event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:11:28.577Z level=INFO logger=daftar.tx cid=ddb1af629537 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:11:28.577Z level=INFO logger=daftar.auth cid=ddb1af629537 event=auth.login result=ok actor=u1 role=admin must_change=False
+ts=2026-12-30T22:11:34.559Z level=INFO logger=daftar.auth cid=- event=auth.logout result=ok actor=u1
+ts=2026-12-30T22:11:34.957Z level=INFO logger=daftar.tx cid=bd432d87c300 event=write.ok result=ok op=auth.login actor=anon
+ts=2026-12-30T22:11:34.957Z level=INFO logger=daftar.auth cid=bd432d87c300 event=auth.login result=ok actor=u2 role=client must_change=False

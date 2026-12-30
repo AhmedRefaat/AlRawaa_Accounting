@@ -58,6 +58,8 @@ def _any(p: Principal, *pairs: tuple[str, str]) -> bool:
 PAGES: list[PageDef] = [
     PageDef("dashboard", "app.ui.dashboard", "render", "nav_dashboard", "⌂", lambda p: p.is_staff),
     PageDef("clients", "app.ui.clients", "render", "nav_clients", "▤", lambda p: p.allows("clients", "read")),
+    PageDef("search", "app.ui.search", "render", "nav_search", "⌕",
+            lambda p: p.is_staff and p.allows("clients", "read")),
     PageDef("client", "app.ui.clients", "render_profile", "nav_client_file", "▤",
             lambda p: p.allows("clients", "read"), in_nav=False),
     PageDef("receipts", "app.ui.receipts", "render", "nav_receipts", "↙",
@@ -179,6 +181,22 @@ def _topbar(p: Principal, title: str) -> None:
                f'<span class="pill">{esc(t("role_" + p.role))}</span></header>')
 
 
+def _quick_search(pages: dict) -> None:
+    """Search box under the top bar on every staff page: Enter → the Search page with the query filled in.
+
+    Runs before ``nav.run()``, so writing the search page's widget key ``sr_q`` is allowed in this run.
+    """
+    with st.form("qs_form", clear_on_submit=True, border=False):
+        box, go = st.columns([6, 1], vertical_alignment="bottom")
+        q = box.text_input(t("sr_label"), placeholder=t("sr_quick_ph"), label_visibility="collapsed",
+                           max_chars=120, key="qs_q")
+        submitted = go.form_submit_button("⌕", help=t("sr_label"), use_container_width=True)
+    if submitted and (q or "").strip():
+        st.session_state["sr_q"] = q.strip()
+        log.info("ui.quick_search")
+        st.switch_page(pages["search"])
+
+
 def _authenticate() -> Principal | None:
     token = st.session_state.get("auth_token")
     if not token:
@@ -220,6 +238,9 @@ def main() -> None:
             _sidebar(p, visible, current.key, pages)
         with main_col, st.container(key="main"):
             _topbar(p, t(current.title_key))
+            if "search" in pages and current.key != "search":
+                with st.container(key="qs_form_box"):
+                    _quick_search(pages)
             with st.container(key="workspace"):
                 nav.run()
                 common.footer()

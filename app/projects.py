@@ -33,6 +33,7 @@ from app import models as m
 from app.config import utc_now
 from app.errors import DomainError, NotFound, allow, require
 from app.logging_config import actor_ref, get_logger
+from app.money import normalize_digits
 from app.permissions import Principal
 from app.tx import Tx, constraint_name, lock_row, write
 
@@ -42,6 +43,7 @@ C, S, ST, PJ, CM, U = m.clients, m.services, m.service_types, m.projects, m.clie
 PROJECT_KINDS = m.PROJECT_KINDS
 PROJECT_STATUSES = m.PROJECT_STATUSES
 NAME_MAX = 160
+CODE_MAX = 40
 COMMENT_MAX = 4000
 COMMENTS_PAGE = 200
 
@@ -62,6 +64,29 @@ def _name(value: Any) -> str:
     value = value.strip()
     require(0 < len(value) <= NAME_MAX, "err_project_name")
     return value
+
+
+def clean_code(value: Any) -> str:
+    """Project code as typed: trimmed, Arabic digits → 0-9, no spaces, 1..40 chars, else ``err_project_code``."""
+    require(isinstance(value, str), "err_project_code")
+    value = normalize_digits(value).strip()
+    require(0 < len(value) <= CODE_MAX and not any(ch.isspace() for ch in value), "err_project_code")
+    return value
+
+
+def _code_taken(conn: Connection, code: str, exclude: int | None = None) -> bool:
+    stmt = select(PJ.c.id).where(func.lower(PJ.c.code) == code.lower())
+    if exclude is not None:
+        stmt = stmt.where(PJ.c.id != exclude)
+    return conn.execute(stmt.limit(1)).first() is not None
+
+
+def _auto_code(conn: Connection, client: dict) -> str:
+    """Next free ``<file number>-<n>`` for the (locked) client; skips codes an admin already used elsewhere."""
+    n = conn.execute(select(func.count()).select_from(PJ).where(PJ.c.client_id == client["id"])).scalar_one() + 1
+    while _code_taken(conn, f"{client['file_number']}-{n}"):
+        n += 1
+    return f"{client['file_number']}-{n}"
 
 
 def _body(value: Any) -> str:
@@ -142,22 +167,28 @@ def _locked_client_service(conn: Connection, p: Principal, service_id: Any) -> d
 
 
 def _integrity(exc: IntegrityError) -> DomainError:
-    """Map a lost race on the per-project uniqueness index to the friendly error; re-raise anything else."""
-    if "one_open_per_type" in constraint_name(exc):
+    """Map lost races on uniqueness indexes to the friendly errors; re-raise anything else."""
+    name = constraint_name(exc)
+    if "one_open_per_type" in name:
         return DomainError("err_service_exists")
+    if "uq_projects_code" in name:
+        return DomainError("err_project_code_taken")
     raise exc
 
 
 # =====================================================================================  projects — writes
 def create_project(p: Principal, client_id: int, name: str, kind: str = "full", status: str = "planned",
-                   service_ids: Iterable[int] = (), *, idempotency_key: str | None = None) -> dict:
+                   service_ids: Iterable[int] = (), *, code: str | None = None,
+                   idempotency_key: str | None = None) -> dict:
     """Create a project on a client (admin) and optionally move existing services of that client into it.
 
-    Returns ``{"project_id"}``. A ``single`` project accepts at most one non-archived service; two services of
-    one type cannot share a project.
+    ``code`` blank/None → automatic ``<file number>-<n>``; a typed code must be unique (``err_project_code_taken``).
+    Returns ``{"project_id", "code"}``. A ``single`` project accepts at most one non-archived service; two services
+    of one type cannot share a project.
     """
     allow(p.is_admin)
     name = _name(name)
+    typed = clean_code(code) if (code or "").strip() else None
     require(kind in PROJECT_KINDS, "err_project_kind")
     require(status in PROJECT_STATUSES, "err_project_status")
     ids = list(dict.fromkeys(_id(i) for i in service_ids))
@@ -166,19 +197,22 @@ def create_project(p: Principal, client_id: int, name: str, kind: str = "full", 
         c = tx.conn
         client = _client(c, p, client_id, lock=True)       # serializes service moves for this client
         require(client["is_active"], "err_client_inactive")
+        if typed is not None:
+            require(not _code_taken(c, typed), "err_project_code_taken")
+        pcode = typed or _auto_code(c, client)
         now = utc_now()
-        pid = c.execute(insert(PJ).values(client_id=client["id"], name=name, kind=kind, status=status,
+        pid = c.execute(insert(PJ).values(client_id=client["id"], name=name, code=pcode, kind=kind, status=status,
                                           status_updated_at=now, created_by=p.id).returning(PJ.c.id)).scalar_one()
         project = {"id": pid, "client_id": client["id"], "kind": kind}
         tx.audit("project.created", "project", pid, client_id=client["id"],
-                 after={"name": name, "kind": kind, "status": status, "service_ids": ids})
+                 after={"name": name, "code": pcode, "kind": kind, "status": status, "service_ids": ids})
         for sid in ids:
             svc = _locked_client_service(c, p, sid)
             check_capacity(c, project, svc)
             _move(tx, svc, pid)
         log.info("project.created", project=pid, client=client["id"], kind=kind, services=len(ids),
                  actor=actor_ref(p.id))
-        return {"project_id": pid}
+        return {"project_id": pid, "code": pcode}
 
     try:
         return write(p, "project.create", work, idempotency_key=idempotency_key)
@@ -186,10 +220,11 @@ def create_project(p: Principal, client_id: int, name: str, kind: str = "full", 
         raise _integrity(exc) from None
 
 
-def update_project(p: Principal, project_id: int, *, name: str | None = None, kind: str | None = None) -> dict:
-    """Rename a project and/or change its kind (admin). Switching to ``single`` needs ≤ 1 open service.
+def update_project(p: Principal, project_id: int, *, name: str | None = None, kind: str | None = None,
+                   code: str | None = None) -> dict:
+    """Rename a project, change its code and/or its kind (admin). Switching to ``single`` needs ≤ 1 open service.
 
-    Returns the changed fields.
+    A new code must be unique (case-insensitive) → ``err_project_code_taken``. Returns the changed fields.
     """
     allow(p.is_admin)
     changes: dict[str, Any] = {}
@@ -198,6 +233,8 @@ def update_project(p: Principal, project_id: int, *, name: str | None = None, ki
     if kind is not None:
         require(kind in PROJECT_KINDS, "err_project_kind")
         changes["kind"] = kind
+    if code is not None:
+        changes["code"] = clean_code(code)
     require(bool(changes), "err_nothing_to_change")
 
     def work(tx: Tx) -> dict:
@@ -205,6 +242,8 @@ def update_project(p: Principal, project_id: int, *, name: str | None = None, ki
         diff = {k: v for k, v in changes.items() if row[k] != v}
         if diff.get("kind") == "single":
             require(len(_open_services(tx.conn, row["id"])) <= 1, "err_project_single_full")
+        if "code" in diff:
+            require(not _code_taken(tx.conn, diff["code"], exclude=row["id"]), "err_project_code_taken")
         if diff:
             tx.conn.execute(update(PJ).where(PJ.c.id == row["id"]).values(**diff, updated_at=utc_now()))
         tx.audit("project.updated", "project", row["id"], client_id=row["client_id"],
@@ -212,7 +251,10 @@ def update_project(p: Principal, project_id: int, *, name: str | None = None, ki
         log.info("project.updated", project=row["id"], fields=",".join(sorted(diff)) or "-", actor=actor_ref(p.id))
         return diff
 
-    return write(p, "project.update", work)
+    try:
+        return write(p, "project.update", work)
+    except IntegrityError as exc:
+        raise _integrity(exc) from None
 
 
 def set_project_status(p: Principal, project_id: int, status: str) -> dict:
@@ -263,7 +305,7 @@ def assign_service(p: Principal, service_id: int, project_id: int | None) -> dic
 # =====================================================================================  projects — reads
 def projects_for_client(conn: Connection, client_id: int) -> list[dict]:
     """All projects of one client (no authorization — callers must have checked it), oldest first."""
-    return db.rows(conn, select(PJ.c.id, PJ.c.name, PJ.c.kind, PJ.c.status, PJ.c.status_updated_at,
+    return db.rows(conn, select(PJ.c.id, PJ.c.name, PJ.c.code, PJ.c.kind, PJ.c.status, PJ.c.status_updated_at,
                                 PJ.c.created_at)
                    .where(PJ.c.client_id == client_id).order_by(PJ.c.created_at, PJ.c.id))
 

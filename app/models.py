@@ -19,7 +19,7 @@ Design rules (contract §3–§4)
 from __future__ import annotations
 
 from sqlalchemy import (BigInteger, Boolean, CheckConstraint, Column, Date, ForeignKey, ForeignKeyConstraint, Index,
-                        Integer, MetaData, Numeric, SmallInteger, String, Table, Text, UniqueConstraint, text)
+                        Integer, MetaData, Numeric, SmallInteger, String, Table, Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 
 NAMING = {
@@ -238,6 +238,7 @@ projects = Table(
     Column("id", Integer, primary_key=True),
     Column("client_id", Integer, ForeignKey("clients.id"), nullable=False),
     Column("name", String(160), nullable=False),
+    Column("code", String(40), nullable=False),          # auto "<file>-<n>", admin may change; unique (any case)
     Column("kind", String(10), nullable=False, server_default="full"),
     Column("status", String(20), nullable=False, server_default="planned"),
     Column("status_updated_at", TSZ, nullable=True),
@@ -246,9 +247,11 @@ projects = Table(
     CheckConstraint(_in("kind", PROJECT_KINDS), name="kind"),
     CheckConstraint(_in("status", PROJECT_STATUSES), name="status"),
     CheckConstraint("length(btrim(name)) > 0", name="name_not_blank"),
+    CheckConstraint("code ~ '^[^[:space:]]{1,40}$'", name="code_format"),
     UniqueConstraint("id", "client_id"),
 )
 Index("ix_projects_client", projects.c.client_id)
+Index("uq_projects_code", func.lower(projects.c.code), unique=True)
 
 # Staff comments / reminders on a client, optionally about one project. Never published to the client portal.
 # Editable by the author (hidden instead of deleted); every version is kept in ``audit_events`` (before/after).

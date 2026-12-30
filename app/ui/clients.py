@@ -555,6 +555,7 @@ def render_profile() -> None:
     p = common.principal()
     common.inject_css()
     cid = st.session_state.get(CLIENT_KEY)
+    focus = st.session_state.pop("_focus", None)        # one-shot, set by the search page
     if not p.is_staff or cid is None:
         html_block(common.empty(t("ul_no_client_selected"), t("ul_no_client_selected_sub")))
         if st.button(t("back_clients"), key="cl_back_empty"):
@@ -607,9 +608,50 @@ def render_profile() -> None:
         desc = t("client_no_services_admin") if p.allows("agreements", "create", cid) else t("client_no_services_emp")
         html_block(common.empty(t("client_no_services"), desc))
     else:
-        tabs = st.tabs([common.svc_label(s, "type_name") + (f" · {t('ul_svc_archived')}"
-                                                            if s["status"] == "archived" else "") for s in services])
-        for tab, s in zip(tabs, services):
-            with tab:
-                _service_tab(p, client, s)
+        labels = [common.svc_label(s, "type_name") + (f" · {t('ul_svc_archived')}" if s["status"] == "archived" else "")
+                  for s in services]
+        # A search hit on a service selects its tab. The chosen default is kept per client so later reruns keep
+        # the same tabs element (and therefore the tab the user is on) instead of jumping back to the first.
+        tab_key = f"_svc_tab_{cid}"
+        if focus and focus[0] == "service":
+            hit = next((i for i, s in enumerate(services) if s["service_id"] == focus[1]), None)
+            if hit is not None:
+                st.session_state[tab_key] = labels[hit]
+        default = st.session_state.get(tab_key)
+        with st.container(key="cl_svc_tabs"):
+            tabs = st.tabs(labels, default=default if default in labels else None)
+            for tab, s in zip(tabs, services):
+                with tab:
+                    _service_tab(p, client, s)
     pj_ui.render_comments(p, client)
+    if focus:
+        _apply_focus(focus, services)
+
+
+def _apply_focus(focus: tuple[str, int], services: list[dict]) -> None:
+    """Search result → bring the hit into view once: scroll to the service tabs (the tab itself is selected via
+    ``st.tabs(default=...)``) or scroll to + highlight the project card / comment. Only integers reach the
+    script (no user text), so the injected JS is static."""
+    kind, oid = focus[0], int(focus[1])
+    target = ""
+    if kind == "service":
+        found = any(s["service_id"] == oid for s in services)
+        target = "cl_svc_tabs" if found else ""
+    elif kind == "project":
+        target = f"pj_card_{oid}"
+    elif kind == "comment":
+        target = f"cm_{oid}"
+    if not target:
+        return
+    log.info("ui.client.focus", kind=kind)
+    st.html(f"""<style>.st-key-{target} .project-card,.st-key-{target} .comment{{
+                 animation:srFocus 2.8s ease-out forwards;border-color:#e9b949}}</style>
+<script>(function(){{
+  var target="st-key-{target}", block="{"start" if kind == "service" else "center"}", n=0;
+  function step(){{
+    var el=document.querySelector("."+target);
+    if(!el){{ if(++n<50) setTimeout(step,100); return; }}
+    el.scrollIntoView({{behavior:"smooth",block:block}});
+  }}
+  setTimeout(step,150);
+}})();</script>""", unsafe_allow_javascript=True)

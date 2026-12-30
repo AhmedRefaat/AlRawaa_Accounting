@@ -1,6 +1,6 @@
 """
 "My account": every signed-in user (admin, employee or client) can see their profile, change their password
-and choose the interface language.
+choose the interface language and set their profile picture (shown in the sidebar).
 
 * Changing the password calls :func:`app.auth.change_password`, which revokes ALL sessions of the user (including
   this one) and returns a fresh session token. The new token replaces ``st.session_state["auth_token"]`` — the key
@@ -18,7 +18,8 @@ from app import accounts, auth
 from app.config import Settings
 from app.i18n import t
 from app.logging_config import get_logger
-from app.ui.common import dl, error_message, esc, flash, html_block, num, page_heading, panel_head, principal
+from app.ui.common import (avatar_editor, dl, error_message, esc, flash, html_block, num, page_heading, panel_head,
+                           principal)
 
 log = get_logger("ui.account")
 
@@ -103,6 +104,7 @@ def render() -> None:
         st.caption(t("ua_language_hint"))
         _language(p)
         st.caption(t("ua_sessions_note"))
+        avatar_editor(p, p.id, p.full_name, "ua_avatar")
 
 
 __all__ = ["render"]

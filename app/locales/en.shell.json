@@ -19,5 +19,10 @@
  "nav_settlement": "Execution settlement",
  "password_changed": "Password changed successfully",
  "retry": "Retry",
- "temp_password_label": "Current (temporary) password"
+ "temp_password_label": "Current (temporary) password",
+ "avatar_title": "Profile picture",
+ "avatar_hint": "PNG, JPG, WEBP or GIF, up to {mb} MB. A square photo looks best.",
+ "avatar_save": "Save picture",
+ "avatar_remove": "Remove picture",
+ "avatar_saved": "Profile picture updated"
 }

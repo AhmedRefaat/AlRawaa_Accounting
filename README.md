@@ -125,7 +125,15 @@ Hover the logo at the top of the sidebar → a 📌 appears (always visible on t
 WEBP or GIF up to 5 MB → *Save logo*. The image is re-encoded and downscaled to 256 px with Pillow (SVG is
 refused), stored in the `app_settings` table (so it survives Streamlit Cloud restarts and is part of backups),
 shown on the sidebar and the login page, and audited as `branding.logo_changed`. *Restore default* brings back
-the bundled default logo (`assets/logo/default.png`, a 256 px copy of `Designer-4.png`) (`branding.logo_reset`). Code: `app/branding.py`.
+the bundled default logo (`assets/logo/default.png`, a 256 px copy of `Designer-4.png`) (`branding.logo_reset`). Code: `app/branding.py`.
+
+## Profile pictures
+
+Every user sets their own picture under *My account → Profile picture*; an admin can set anyone's under
+*Users & permissions → choose the user → Profile*. Same checks as the logo (re-encoded to a 160 px PNG), stored
+in `app_settings['avatar:<user id>']` (so it is in backups) and audited as `user.avatar_changed` /
+`user.avatar_removed`. Without a picture the sidebar shows the name's first letter. From a terminal (VPN off):
+`powershell -ExecutionPolicy Bypass -File scripts\set_avatar.ps1 -Username batota -Image path\to\photo.png`.
 
 ## Project layout
 
@@ -207,6 +215,7 @@ Use the Neon **direct** URL in `MIGRATION_DATABASE_URL` for these:
 |---|---|
 | `python -m scripts.bootstrap_admin --username U --full-name "N"` | first admin (refuses if one exists) |
 | `python -m scripts.bootstrap_admin --recover U` | reset a locked-out admin, revoke its sessions |
+| `python -m scripts.set_avatar --username U --image F` | set a user's profile picture |
 | `python -m scripts.backup_db --out backups/` | backup ZIP (no password hashes) |
 | `python -m scripts.restore_db FILE.zip [--dry-run]` | restore into an empty, migrated database only |
 | `python -m scripts.verify_audit` | verify the audit hash chain (exit 1 if broken) |

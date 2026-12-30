@@ -164,7 +164,7 @@ def _sidebar(p: Principal, visible: list[PageDef], current: str, pages: dict) ->
                     st.switch_page(pages[page.key])
         with st.container(key="sb_bottom"):
             html_block(f'<div class="local-status"><i></i>{esc(t("online"))}</div>'
-                       f'<div class="sb-user"><span class="avatar">{esc(p.full_name[:1])}</span>'
+                       f'<div class="sb-user">{common.avatar_html(p.id, p.full_name)}'
                        f'<span><b>{esc(p.full_name)}</b><small>{esc(t("role_" + p.role))} · '
                        f'<bdi>{esc(p.username)}</bdi></small></span></div>')
             st.button(f"🌐\u2003{t('lang_toggle')}", key="lang_btn", on_click=_toggle_language, args=(p,),

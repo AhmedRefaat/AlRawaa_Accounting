@@ -183,6 +183,7 @@ def _profile_editor(p, user: dict) -> None:
                            success=t("saved"))
         if ok:
             st.rerun()
+    common.avatar_editor(p, user["id"], user["full_name"], f"ua_avatar_{user['id']}")
 
 
 # ---------------------------------------------------------------------------- security

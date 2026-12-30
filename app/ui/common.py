@@ -300,6 +300,45 @@ def footer() -> None:
                f'<span>{esc(t("footer_right"))}</span></footer>')
 
 
+def avatar_html(user_id: int, full_name: str) -> str:
+    """The user's profile picture (cached per data version), or the first letter of the name."""
+    from app import branding
+
+    try:
+        pic = cached("avatar", branding.get_avatar, user_id)
+    except Exception:  # noqa: BLE001 - a missing picture must never break the shell
+        log.warning("ui.avatar_load_failed")
+        pic = None
+    if pic:
+        return f'<span class="avatar has-img"><img src="{esc(branding.data_uri(pic))}" alt=""></span>'
+    return f'<span class="avatar">{esc((full_name or "?")[:1])}</span>'
+
+
+def avatar_editor(p, user_id: int, full_name: str, key: str) -> None:
+    """Upload / remove a profile picture for ``user_id`` (the domain allows self or admin)."""
+    from app import branding
+
+    st.markdown(f"#### {t('avatar_title')}")
+    html_block(f'<div class="avatar-preview">{avatar_html(user_id, full_name)}</div>')
+    st.caption(t("avatar_hint", mb=num(branding.MAX_UPLOAD_BYTES // (1024 * 1024))))
+    # A fresh widget key after each save clears the uploader (popping the old key leaves the file shown).
+    gen = st.session_state.get(f"{key}_gen", 0)
+    upload = st.file_uploader(t("logo_choose"), type=list(branding.ACCEPTED_EXTENSIONS), key=f"{key}_file{gen}",
+                              max_upload_size=branding.MAX_UPLOAD_BYTES // (1024 * 1024),
+                              label_visibility="collapsed")
+    save_col, remove_col = st.columns(2)
+    if save_col.button(t("avatar_save"), type="primary", key=f"{key}_save", disabled=upload is None,
+                       use_container_width=True):
+        ok, _ = run_action(lambda: branding.set_avatar(p, user_id, upload.getvalue()), success=t("avatar_saved"))
+        if ok:
+            st.session_state[f"{key}_gen"] = gen + 1
+            st.rerun()
+    if remove_col.button(t("avatar_remove"), key=f"{key}_remove", use_container_width=True):
+        ok, _ = run_action(lambda: branding.reset_avatar(p, user_id), success=t("saved"))
+        if ok:
+            st.rerun()
+
+
 def brand_html(sub_key: str = "brand_sub") -> str:
     """Brand block (logo + name). The custom logo comes from the DB (cached per data version); otherwise the
     bundled default logo, and the ``د`` mark only if that file is missing."""

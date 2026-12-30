@@ -66,3 +66,34 @@ def test_bundled_default_logo_is_a_small_png():
     assert logo and logo["mime"] == "image/png"
     with Image.open(io.BytesIO(base64.b64decode(logo["data"]))) as img:
         assert max(img.size) <= branding.LOGO_PX
+
+
+def test_profile_pictures_self_or_admin_with_audit(pg, admin, tmp_path):
+    from scripts import set_avatar
+
+    emp_id = make_user(pg, "emp_pic", "employee")
+    other_id = make_user(pg, "emp_other", "employee")
+    with pg.connect() as c:
+        emp = auth.load_principal(c, emp_id)
+    assert branding.get_avatar(emp_id) is None
+
+    branding.set_avatar(emp, emp_id, _image("JPEG", (800, 400)))          # own picture
+    pic = branding.get_avatar(emp_id)
+    with Image.open(io.BytesIO(base64.b64decode(pic["data"]))) as img:
+        assert img.size == (branding.AVATAR_PX, branding.AVATAR_PX // 2)
+    with pytest.raises(Forbidden):                                         # not someone else's
+        branding.set_avatar(emp, other_id, _image("PNG"))
+    branding.set_avatar(admin, other_id, _image("PNG"))                    # admin: anyone's
+    assert branding.get_avatar(other_id) is not None
+    branding.reset_avatar(emp, emp_id)
+    assert branding.get_avatar(emp_id) is None
+
+    path = tmp_path / "pic.png"
+    path.write_bytes(_image("PNG"))
+    assert set_avatar.main(["--username", "EMP_PIC", "--image", str(path)]) == 0
+    assert branding.get_avatar(emp_id) is not None
+    assert set_avatar.main(["--username", "nobody", "--image", str(path)]) == 2
+    with pg.connect() as c:
+        actions = c.execute(text("SELECT action FROM audit_events WHERE action LIKE 'user.avatar%' ORDER BY id")
+                            ).scalars().all()
+    assert actions == ["user.avatar_changed", "user.avatar_changed", "user.avatar_removed", "user.avatar_changed"]

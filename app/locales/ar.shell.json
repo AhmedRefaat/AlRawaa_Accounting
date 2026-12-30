@@ -19,5 +19,10 @@
  "nav_settlement": "تسوية التنفيذ",
  "password_changed": "تم تغيير كلمة المرور بنجاح",
  "retry": "إعادة المحاولة",
- "temp_password_label": "كلمة المرور الحالية (المؤقتة)"
+ "temp_password_label": "كلمة المرور الحالية (المؤقتة)",
+ "avatar_title": "الصورة الشخصية",
+ "avatar_hint": "صورة PNG أو JPG أو WEBP أو GIF بحد أقصى {mb} م.ب. يُفضَّل أن تكون مربعة.",
+ "avatar_save": "حفظ الصورة",
+ "avatar_remove": "إزالة الصورة",
+ "avatar_saved": "تم تحديث الصورة الشخصية"
 }

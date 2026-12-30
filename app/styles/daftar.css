@@ -120,6 +120,9 @@ h1,h2,h3,p{margin:0}
 .warn-banner{display:flex;gap:9px;padding:10px 16px;background:#faf7ed;border:1px solid #eee7d4;border-radius:8px;color:#8b7c51;font-size:13px}
 .sb-user{display:flex;align-items:center;gap:10px;padding:14px 2px 5px;color:#d1ded4}
 .sb-user .avatar{background:#34584a;color:#e4d39b}
+.avatar.has-img{padding:0;overflow:hidden;background:transparent}
+.avatar.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-preview .avatar{width:72px;height:72px;border-radius:18px;font-size:32px}
 .sb-user small{display:block;font-size:10px;color:#a6bbad}
 .sb-user b{font-size:13px;color:#fff}
 .nav-label{font-size:11px;color:#8fa99a;padding:0 13px;margin:30px 0 6px;display:block}
